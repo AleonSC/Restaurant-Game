@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40ac1b07f6df00102a1a39faab029629, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: 
+  managerName: 
+  restaurantName: Lucky's
+  manager:
+    hair: 0
+    hairColor: {r: 0.2902, g: 0.1647, b: 0.1176, a: 1}
+    skin: {r: 0.9098, g: 0.7059, b: 0.5490, a: 1}
+    shirt: {r: 1.0000, g: 0.7608, b: 0.1804, a: 1}
+    glasses: 0
+    beard: 0
+  crew:
+  - id: cashier1
+    name: Kyle
+    look:
+      hair: 6
+      hairColor: {r: 0.7882, g: 0.5098, b: 0.1843, a: 1}
+      skin: {r: 0.9412, g: 0.7647, b: 0.6275, a: 1}
+      shirt: {r: 1.0000, g: 0.9451, b: 0.8392, a: 1}
+      glasses: 0
+      beard: 0
+  - id: cashier2
+    name: Mia
+    look:
+      hair: 3
+      hairColor: {r: 0.6902, g: 0.2275, b: 0.2824, a: 1}
+      skin: {r: 0.9529, g: 0.7961, b: 0.6588, a: 1}
+      shirt: {r: 1.0000, g: 0.9451, b: 0.8392, a: 1}
+      glasses: 0
+      beard: 0
+  - id: cook1
+    name: Dave
+    look:
+      hair: 8
+      hairColor: {r: 0.3529, g: 0.2000, b: 0.1333, a: 1}
+      skin: {r: 0.7882, g: 0.5608, b: 0.4000, a: 1}
+      shirt: {r: 1.0000, g: 0.9804, b: 0.9412, a: 1}
+      glasses: 0
+      beard: 1
+  - id: cook2
+    name: Gus
+    look:
+      hair: 4
+      hairColor: {r: 0.1686, g: 0.1255, b: 0.1412, a: 1}
+      skin: {r: 0.6471, g: 0.4235, b: 0.2745, a: 1}
+      shirt: {r: 1.0000, g: 0.9804, b: 0.9412, a: 1}
+      glasses: 1
+      beard: 0
+  - id: prep1
+    name: Tasha
+    look:
+      hair: 2
+      hairColor: {r: 0.1333, g: 0.1020, b: 0.1412, a: 1}
+      skin: {r: 0.5608, g: 0.3529, b: 0.2353, a: 1}
+      shirt: {r: 1.0000, g: 0.9804, b: 0.9412, a: 1}
+      glasses: 0
+      beard: 0
+  - id: server1
+    name: Brayden
+    look:
+      hair: 5
+      hairColor: {r: 0.4196, g: 0.2588, b: 0.1490, a: 1}
+      skin: {r: 0.9529, g: 0.7961, b: 0.6588, a: 1}
+      shirt: {r: 1.0000, g: 0.9451, b: 0.8392, a: 1}
+      glasses: 0
+      beard: 0
+  endingNote: "Everyone got fed, nothing burned down, and most of the phones stayed in pockets. That was all you."

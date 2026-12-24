@@ -1,0 +1,20 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uilds/
+/*.csproj
+/*.sln
+/*.slnx
+.vs/
+.idea/
+.vscode/
+# Blender and Python
+*.blend1
+__pycache__/
+# Balance test
+/Tools/Balance/bin/
+/Tools/Balance/obj/
+.DS_Store
