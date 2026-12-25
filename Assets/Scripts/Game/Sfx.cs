@@ -24,6 +24,9 @@ namespace ManagerOnDuty
             return clips[name] = c;
         }
 
+        /// <summary>Changes the music: "music" is the diner, "forest" is not.</summary>
+        public void Music(string name) { var c = Clip(name); if (music.clip == c) return; music.clip = c; music.Play(); }
+
         public void Play(string name, float volume = 1) => voice.PlayOneShot(Clip(name), volume);
     }
 }

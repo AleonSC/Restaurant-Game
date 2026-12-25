@@ -8,24 +8,27 @@ namespace ManagerOnDuty
     /// <summary>Runs the whole game. This is the only script in the scene; it builds everything else.</summary>
     public class Game : MonoBehaviour
     {
-        enum Mode { Title, Customising, Intro, Playing, Talking, Paused, DayOver }
+        enum Mode { Title, Customising, Intro, Playing, Talking, Paused, DayOver, Elsewhere }
 
         [Tooltip("Leave empty to use Assets/Resources/GameConfig.")] public GameConfig configOverride;
 
-        GameConfig config; Shift shift; RestaurantView view; Hud hud; Sfx sfx; Camera cam; AutoManager demo;
+        GameConfig config; Shift shift; RestaurantView view; Hud hud; Sfx sfx; Camera cam; AutoManager demo; Adventure adventure;
         Mode mode; Walker talkingTo; Vector3 camAt; Quaternion camTurn;
 
         // Saved between days
         int day, week, totalCash; float rating; List<string> perks = new List<string>();
+        int forest; bool ears;       // spoilers: how far she got on Thursday (0 = nowhere), and what she came back with
 
         void Start()
         {
             config = configOverride ? Instantiate(configOverride) : GameConfig.Load();
             LoadSave();
             cam = Camera.main; if (!cam) { cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>(); cam.tag = "MainCamera"; }
-            view = new GameObject("Restaurant").AddComponent<RestaurantView>(); view.Build(config);
+            view = new GameObject("Restaurant").AddComponent<RestaurantView>(); view.Build(config); view.Ears = ears;
             sfx = new GameObject("Sound").AddComponent<Sfx>();
             hud = new GameObject("Interface").AddComponent<Hud>(); hud.Build(cam, view.HeadOf, UseLook, Pause, e => { if (mode == Mode.Playing) shift.WalkToTalk(e); });
+            adventure = new GameObject("Walk-in").AddComponent<Adventure>(); adventure.Build(config, view, hud, sfx, cam);
+            adventure.onLeft = s => { totalCash += s.cash; rating = s.rating; }; adventure.onCheckpoint = w => { forest = w + 1; Save(); }; adventure.onHome = ComeHome; adventure.onQuit = GoTitle; adventure.onQuitToDay = BeginDay;
             GoTitle();
             AimCamera(1);
         }
@@ -56,12 +59,22 @@ namespace ManagerOnDuty
 
         void BeginDay()
         {
-            sfx.Play("tap"); StartShift(day, week, true); SetMode(Mode.Intro);
-            Screens.DayIntro(hud, shift.day, week, day == 0 && week == 0, () => { hud.CloseCard(); sfx.Play("bell"); SetMode(Mode.Playing); });
+            sfx.Play("tap"); hud.CloseCard(); StartShift(day, week, true);
+            if (day == Forest.PortalDay && forest > 0) { SetMode(Mode.Elsewhere); adventure.Resume(shift, week, perks, Mathf.Min(forest, Forest.Waves.Length) - 1); return; }
+            SetMode(Mode.Intro); string aside = justBack ? Forest.AfterNote : null; justBack = false;
+            Screens.DayIntro(hud, shift.day, week, day == 0 && week == 0, () => { hud.CloseCard(); sfx.Play("bell"); SetMode(Mode.Playing); }, aside);
+        }
+        bool justBack;
+
+        void ComeHome(Quest quest, Perk gift)
+        {
+            totalCash += quest.gold; rating = (rating + quest.Stars) / 2; if (gift != null) perks.Add(gift.id);
+            forest = 0; ears = view.Ears = justBack = true; day++; Save(); BeginDay();
         }
 
         void Pause()
         {
+            if (adventure.Running) { adventure.Pause(); return; }
             if (mode != Mode.Playing) return;
             SetMode(Mode.Paused);
             Screens.Paused(hud, sfx.Muted, Resume, () => { sfx.Muted = !sfx.Muted; SetMode(Mode.Playing); Pause(); }, BeginDay, GoTitle);
@@ -113,6 +126,7 @@ namespace ManagerOnDuty
 
         void Update()
         {
+            if (adventure.Running) { adventure.Tick(); return; }
             var steer = Vector2.zero;
             if (mode == Mode.Playing) steer = ReadPlayInput(); else if (mode != Mode.Title) ReadMenuInput();
             if (mode == Mode.Title || mode == Mode.Customising || mode == Mode.Playing || mode == Mode.Talking)
@@ -131,17 +145,23 @@ namespace ManagerOnDuty
             if (mode == Mode.Playing) hud.Prompt(PromptText());
         }
 
-        void LateUpdate() => AimCamera(1 - Mathf.Exp(-5 * Time.unscaledDeltaTime));
+        void LateUpdate() { if (!adventure.AimCamera()) AimCamera(1 - Mathf.Exp(-5 * Time.unscaledDeltaTime)); }
 
-        Vector2 ReadPlayInput()
+        public static Vector2 ReadMove()
         {
-            var move = Vector2.zero; var k = Keyboard.current; var pad = Gamepad.current; var mouse = Mouse.current;
+            var move = Vector2.zero; var k = Keyboard.current; var pad = Gamepad.current;
             if (k != null)
             {
                 if (k.aKey.isPressed || k.leftArrowKey.isPressed) move.x--; if (k.dKey.isPressed || k.rightArrowKey.isPressed) move.x++;
                 if (k.sKey.isPressed || k.downArrowKey.isPressed) move.y--; if (k.wKey.isPressed || k.upArrowKey.isPressed) move.y++;
             }
             if (pad != null && pad.leftStick.ReadValue().magnitude > .25f) move = pad.leftStick.ReadValue();
+            return Vector2.ClampMagnitude(move, 1);
+        }
+
+        Vector2 ReadPlayInput()
+        {
+            var k = Keyboard.current; var pad = Gamepad.current; var mouse = Mouse.current;
             if (mouse != null && mouse.leftButton.wasPressedThisFrame && !hud.PointerOverUi) Click(mouse.position.ReadValue());
             if (k != null && (k.eKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) || pad != null && pad.buttonSouth.wasPressedThisFrame)
             {
@@ -149,7 +169,7 @@ namespace ManagerOnDuty
             }
             if (k != null && k.qKey.wasPressedThisFrame || pad != null && pad.rightShoulder.wasPressedThisFrame) UseLook();
             if (k != null && (k.escapeKey.wasPressedThisFrame || k.pKey.wasPressedThisFrame) || pad != null && pad.startButton.wasPressedThisFrame) { Pause(); return Vector2.zero; }
-            return Vector2.ClampMagnitude(move, 1);
+            return ReadMove();
         }
 
         void ReadMenuInput()
@@ -190,7 +210,7 @@ namespace ManagerOnDuty
         void HandleEvents()
         {
             var news = shift.events.ToArray(); shift.events.Clear();      // talking to someone can add more events
-            bool over = false; Walker arrived = null;
+            bool over = false, glow = false; Walker arrived = null;
             foreach (var ev in news)
                 switch (ev.kind)
                 {
@@ -204,11 +224,12 @@ namespace ManagerOnDuty
                     case ShiftEvent.Kind.Complaint: sfx.Play("complaint"); hud.Banner("\u201cManager!\u201d", 1.6f); break;
                     case ShiftEvent.Kind.StormOut: sfx.Play("storm"); break;
                     case ShiftEvent.Kind.Review: hud.AddReview(ev.review); break;
-                    case ShiftEvent.Kind.Rush: sfx.Play("rush"); hud.Banner("Rush!"); break;
+                    case ShiftEvent.Kind.Rush: if (day == Forest.PortalDay) { glow = true; break; } sfx.Play("rush"); hud.Banner("Rush!"); break;
                     case ShiftEvent.Kind.Closing: hud.Banner("Doors closed. Finish up!", 2.6f); break;
                     case ShiftEvent.Kind.Arrived: arrived = ev.who; break;
                     case ShiftEvent.Kind.Over: over = true; break;
                 }
+            if (glow) { hud.CloseCard(); talkingTo = null; SetMode(Mode.Elsewhere); adventure.OpenDoor(shift, week, perks); return; }
             if (over) { hud.CloseCard(); EndDay(); }
             else if (arrived != null && mode == Mode.Playing) OpenTalk(arrived);
         }
@@ -227,18 +248,18 @@ namespace ManagerOnDuty
 
         // ---- saving ----
 
-        void NewWeek(int w) { day = 0; week = w; totalCash = 0; rating = 4; perks.Clear(); Save(); }
+        void NewWeek(int w) { day = 0; week = w; totalCash = 0; rating = 4; perks.Clear(); forest = 0; ears = view.Ears = false; Save(); }
 
         void Save()
         {
-            PlayerPrefs.SetInt("day", day); PlayerPrefs.SetInt("week", week); PlayerPrefs.SetInt("cash", totalCash); PlayerPrefs.SetFloat("rating", rating);
+            PlayerPrefs.SetInt("day", day); PlayerPrefs.SetInt("week", week); PlayerPrefs.SetInt("cash", totalCash); PlayerPrefs.SetFloat("rating", rating); PlayerPrefs.SetInt("forest", forest); PlayerPrefs.SetInt("ears", ears ? 1 : 0);
             PlayerPrefs.SetString("perks", string.Join(",", perks)); PlayerPrefs.Save();
         }
         void SaveLook() { PlayerPrefs.SetString("look", JsonUtility.ToJson(config.manager)); PlayerPrefs.Save(); }
 
         void LoadSave()
         {
-            day = Mathf.Clamp(PlayerPrefs.GetInt("day", 0), 0, Content.Days.Length - 1); week = PlayerPrefs.GetInt("week", 0); totalCash = PlayerPrefs.GetInt("cash", 0); rating = PlayerPrefs.GetFloat("rating", 4);
+            day = Mathf.Clamp(PlayerPrefs.GetInt("day", 0), 0, Content.Days.Length - 1); week = PlayerPrefs.GetInt("week", 0); totalCash = PlayerPrefs.GetInt("cash", 0); rating = PlayerPrefs.GetFloat("rating", 4); forest = PlayerPrefs.GetInt("forest", 0); ears = PlayerPrefs.GetInt("ears", 0) == 1;
             perks = PlayerPrefs.GetString("perks", "").Split(',').Where(p => p != "").ToList();
             if (PlayerPrefs.HasKey("name")) config.managerName = PlayerPrefs.GetString("name");
             if (PlayerPrefs.HasKey("look")) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString("look"), config.manager);

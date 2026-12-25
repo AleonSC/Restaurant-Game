@@ -147,6 +147,34 @@ def clothes():
     wear(join([ring(.312, .014, (0, .02, 1.12), 'Black', rot=(90, 0, 0), arc=180), ball(.06, (.305, .02, 1.1), 'Black', scale=(.5, 1, 1.1)), ball(.05, (-.305, .02, 1.1), 'Black', scale=(.5, 1, 1.1)),
         tube([(.31, -.02, 1.07), (.27, -.2, 1.0), (.14, -.3, .985)], .009, 'Black', n=8), ball(.022, (.13, -.303, .985), 'Red')], 'Headset'), 'Head')
 
+HAND = lambda S: Vector((-.277 if S == 'R' else .277, -.03, .425))
+def fantasy():
+    """Goblins are the same people in worse moods: new ears, nose, teeth and laundry. Ears_Elf is for the manager, afterwards."""
+    for n, pts, r in (('Ears_Goblin', [(.24, .0, 1.09), (.36, .02, 1.12), (.5, .05, 1.17), (.63, .09, 1.2)], [.06, .085, .055, .005]), ('Ears_Elf', [(.25, .0, 1.1), (.32, .02, 1.16), (.4, .05, 1.26), (.47, .08, 1.36)], [.05, .055, .036, .004])):
+        p = []
+        for s in (-1, 1):
+            p.append(tube([(s * x, y, z) for x, y, z in pts], r, 'Skin')); p.append(tube([(s * (x - .01), y - (.05 if k < 2 else .035), z) for k, (x, y, z) in enumerate(pts[:3])], [q * .5 for q in r[:3]], 'Blush'))
+        wear(join(p, n), 'Head')
+    wear(join([tube([on_face(0, 1.11, .0), on_face(0, 1.07, .06), on_face(0, 1.035, .115)], [.035, .05, .012], 'Skin')] + [ball(.012, on_face(.05, 1.09, .012), 'Skin')], 'Nose_Goblin'), 'Head')
+    wear(join([cyl(.014, .05, on_face(s * .035, 1.005, .008), 'White', r2=.003, bevel=0, n=10) for s in (-1, 1)], 'Tusks'), 'Head')
+    rags = [lathe([(.232, .33), (.225, .42), (.21, .56), (.2, .66), (.182, .735), (.15, .78)], (0, .006, 0), 'Rag', scale=(1, .88, 1)), ring(.208, .02, (0, 0, .47), 'Leather', scale=(1.04, .9, 1)), box((.075, .03, .06), (0, -.195, .47), 'Gold', .01)]
+    bm = bmesh.new(); bm.from_mesh(rags[0].data)
+    for v in bm.verts:
+        if v.co.z < .35: v.co.z += .045 * math.sin(math.atan2(v.co.y, v.co.x) * 7)
+    bm.to_mesh(rags[0].data); bm.free()
+    wear(join(rags + [box((.07, .02, .07), (.1, -.178, .6), 'RagPatch', .004, rot=(0, 12, 28))], 'Outfit_Goblin'), torso)
+    wear(join([box((.05, .022, .045), (0, -.17, .765), 'Red', .008), tube([(0, -.18, .75), (0, -.205, .64), (0, -.212, .52), (0, -.21, .47)], [.018, .03, .04, .004], 'Red', n=10)], 'Tie'), torso)
+    pts = [(math.cos(a) * r, math.sin(a) * r, z) for k in range(10) for a, r, z in [(math.tau * k / 10, .2, .15 if k % 2 == 0 else .07)]]
+    bm = bmesh.new(); lo = [bm.verts.new((x, y, 0)) for x, y, z in pts]; hi = [bm.verts.new((x * 1.08, y * 1.08, z)) for x, y, z in pts]
+    for k in range(10): bm.faces.new((lo[k], lo[(k + 1) % 10], hi[(k + 1) % 10], hi[k]))
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.022); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    wear(join([finish(bm, 'c', 'Gold', loc=(0, .02, 1.315), smooth=False), ring(.2, .018, (0, .02, 1.32), 'Gold')] + [ball(.024, (x * 1.08, y * 1.08 + .02, 1.315 + z), 'Gem' if k % 4 else 'Red') for k, (x, y, z) in enumerate(pts) if k % 2 == 0], 'Crown'), 'Head')
+    club = [cyl(.024, .3, (0, 0, .1), 'DarkWood', r2=.032, bevel=.006, n=12), ball(.085, (0, 0, .36), 'Wood', scale=(1, 1, 1.45)), ring(.05, .012, (0, 0, .24), 'Steel')] + [cyl(.016, .05, (.082 * math.cos(a), .082 * math.sin(a), z), 'Steel', r2=.002, bevel=0, rot=(0, 90, math.degrees(a)), n=8) for a, z in ((0, .36), (2.1, .4), (4.2, .33), (1, .3), (5.2, .43))]
+    club = join(club, 'k'); club.data.transform(Matrix.Translation(HAND('R')) @ Matrix.Rotation(math.radians(72), 4, 'X') @ Matrix.Scale(1.4, 4)); wear(join([club], 'Prop_Club'), 'ForearmR')
+    tom = join([ball(.075, (0, 0, 0), 'Tomato', scale=(1, 1, .88)), leaf5()], 'k'); tom.data.transform(Matrix.Translation(HAND('R') + Vector((0, -.05, -.03)))); wear(join([tom], 'Prop_Tomato'), 'ForearmR')
+
+def leaf5(): return join([box((.05, .016, .008), (.024 * math.cos(a), .024 * math.sin(a), .068), 'Leaf', .002, rot=(0, 0, math.degrees(a))) for a in [math.tau * k / 5 for k in range(5)]], 'l')
+
 def torso(co): t = min(1, max(0, (co.z - .47) / .12)); return {'Hips': 1 - t, 'Spine': t}
 
 def shell_panel(m):
@@ -214,10 +242,18 @@ def animations():
     clip('Eat', 28, lambda t: {'Hips@': (0, 0, .04), 'LegR': (-78, 4, 0), 'LegL': (-78, -4, 0), 'Spine': (10, 0, 0), 'Head': (-6 + max(0, S(t)) * 8, 0, 0), 'ArmR': (-52 - max(0, S(t)) * 14, 0, 14), 'ForearmR': (-62 - max(0, S(t)) * 40, 0, 26), 'ArmL': (-52 - max(0, S(t)) * 14, 0, -14), 'ForearmL': (-62 - max(0, S(t)) * 40, 0, -26)})
     clip('Angry', 24, lambda t: {'Spine': (8, 0, S(t) * 5), 'Head': (-8, S(t, 2) * 3, S(t) * 6), 'ArmR': (18, 34, 0), 'ForearmR': (-78 + S(t, 2) * 8, -60, 0), 'ArmL': (18, -34, 0), 'ForearmL': (-78, 60, 0), 'LegR': (-max(0, S(t, 2)) * 14, 0, 0)})
     clip('Point', 30, lambda t: {'Spine': (8, 0, 10), 'Head': (-7, 0, -6), 'ArmR': (-78 + S(t, 2) * 6, 0, 8), 'ForearmR': (-10 + S(t, 2) * 5, 0, 4), 'ArmL': (-32, 0, -6), 'ForearmL': (-62, 0, -34)})
+    # goblins
+    clip('ClubUp', 12, lambda t: {'Spine': (-10, 8, -16), 'Head': (4, -6, 10), 'ArmR': (-24, 112 + S(t, 2) * 3, 0), 'ForearmR': (-10, 34, 0), 'ArmL': (-34, -14, 0), 'ForearmL': (-40, 0, 0), 'LegR': (14, 0, 0), 'LegL': (-14, 0, 0), 'Hips@': (0, .01, -.012)})
+    clip('ClubDown', 8, lambda t: (lambda k: {'Spine': (-14 + 46 * k, 0, -14 + 26 * k), 'Head': (4 - 30 * k, 0, 0), 'ArmR': (-24 - 36 * k, 112 - 106 * k, 0), 'ForearmR': (-10, 34 - 34 * k, 0), 'ArmL': (-34 + 50 * k, -14, 0), 'ForearmL': (-40, 0, 0), 'LegR': (14 + 14 * k, 0, 0), 'LegL': (-14 - 16 * k, 0, 0), 'Hips@': (0, -.03 * k, -.03 * k)})(min(1, t * 2.2)))
+    clip('BothUp', 12, lambda t: {'Spine': (-16, 0, 0), 'Head': (0, 0, S(t, 2) * 3), 'ArmR': (-16, 116 + S(t, 2) * 3, 0), 'ForearmR': (-8, 30, 0), 'ArmL': (-16, -116 + S(t, 2) * 3, 0), 'ForearmL': (-8, -30, 0), 'LegR': (0, 9, 0), 'LegL': (0, -9, 0)})
+    clip('BothDown', 8, lambda t: (lambda k: {'Spine': (-16 + 58 * k, 0, 0), 'Head': (-28 * k, 0, 0), 'ArmR': (-16 - 44 * k, 116 - 104 * k, 0), 'ForearmR': (-8, 30 - 30 * k, 0), 'ArmL': (-16 - 44 * k, -116 + 104 * k, 0), 'ForearmL': (-8, -30 + 30 * k, 0), 'LegR': (-20 * k, 9, 0), 'LegL': (-20 * k, -9, 0), 'Hips@': (0, .02 * k, -.05 * k)})(min(1, t * 2.4)))
+    clip('Charge', 14, lambda t: {'Hips@': (0, 0, abs(S(t)) * .04 - .02), 'Hips': (0, S(t) * 4, S(t) * 8), 'Spine': (40, 0, 0), 'Head': (-24, 0, S(t) * 4), 'LegR': (S(t) * 54, 0, 0), 'LegL': (-S(t) * 54, 0, 0), 'ArmR': (46, 26, 0), 'ForearmR': (-12, 0, 0), 'ArmL': (46, -26, 0), 'ForearmL': (-12, 0, 0)})
+    clip('Dizzy', 36, lambda t: {'Hips@': (S(t) * .03, 0, -.01), 'Hips': (0, S(t) * 5, 0), 'Spine': (6 + S(t, 1, .25) * 9, S(t) * 9, 0), 'Head': (2 + S(t, 1, .4) * 12, S(t, 1, .15) * 16, S(t) * 10), 'ArmR': (-12 + S(t) * 8, 12, 0), 'ForearmR': (-12, 0, 0), 'ArmL': (-12 - S(t) * 8, -12, 0), 'ForearmL': (-12, 0, 0), 'LegR': (0, 5, 0), 'LegL': (0, -5, 0)})
+    clip('Topple', 14, lambda t: (lambda k: {'Hips@': (0, .16 * k, -.245 * k + math.sin(math.pi * min(1, t * 1.5)) * .22), 'Hips': (-86 * k, 0, 0), 'Head': (12 * k, 0, 0), 'ArmR': (-60 * k, 74 * k, 0), 'ArmL': (-60 * k, -74 * k, 0), 'LegR': (-26 * k, 12 * k, 0), 'LegL': (-26 * k, -12 * k, 0)})(min(1, t * 1.5)))
     clip('Cheer', 24, lambda t: {'Hips@': (0, 0, abs(S(t)) * .07), 'ArmR': (-150, 24 + S(t, 2) * 10, 0), 'ForearmR': (-20, 0, 0), 'ArmL': (-150, -24 - S(t, 2) * 10, 0), 'ForearmL': (-20, 0, 0), 'Head': (-8, 0, 0)})
 
 if __name__ == '__main__':
     reset(); bpy.context.scene.render.fps = 24
-    RIG = skeleton(); body(); head(); hair(); clothes(); props(); animations()
+    RIG = skeleton(); body(); head(); hair(); clothes(); fantasy(); props(); animations()
     export('Person', anim=True)
     print('PERSON', len(bpy.data.objects), 'objects', sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'), 'faces', len(bpy.data.actions), 'clips')

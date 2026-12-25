@@ -21,3 +21,20 @@ def build(person, bring):
     sign = text("Lucky's", .62, (0, Y(104) + .06, 3.2), 'Cream', font='Shrikhand.ttf')
     for o in food.values(): o.hide_render = True
     studio((0, -18.6, 18.6), (0, .1, 0), RES, lens=46, samples=6, sky='#cfe6f2')
+
+def forest(elf, gob, bring):
+    f, _ = bring('Forest'); food, _ = bring('Food')
+    def put(n, at, s=1, turn=0, src=f, rot=None):
+        o = src[n].copy(); bpy.context.scene.collection.objects.link(o); o.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ (rot or Matrix()) @ (Matrix.Diagonal((*s, 1)) if hasattr(s, '__len__') else Matrix.Scale(s, 4)); return o
+    F = lambda u, v, z=0: (X(u), Y(v), z)
+    put('Swirl', F(560, 120, 1.28)); put('Fire', F(846, 606, .15), 1.25)
+    elf(F(520, 455), 62, 'Draw', 1); put('AimRing', F(520, 455, .02), .42)
+    gob(F(700, 515), -112, 'ClubUp', .5, 'Prop_Club'); put('WarnRing', F(700, 515, .02), 1.17)
+    gob(F(905, 480), -95, 'Walk', .3, 'Prop_Club', hair='Spiky', skin='#6b9c46'); gob(F(690, 250), -40, 'Dizzy', .3, 'Glasses', size=.85, skin='#9bbf5a')
+    for a in range(3): put('Star', (X(690) + .3 * math.cos(a * 2.1), Y(250) + .3 * math.sin(a * 2.1), 1.65))
+    gob(F(300, 480), 88, 'Charge', .2, hair='Karen', Hair='#e3c27a', skin='#8fb85a', size=1.05); put('WarnLane', F(300, 480, .02), (1.1, 3.1, 1), 85)
+    for k in range(3): put('WarnArrow', (X(300) + .7 + k * .9, Y(480) + .06, .02), 1, 85)
+    gob(F(560, 735), 165, 'BothUp', .5, 'Crown', 'Tie', size=1.7, skin='#5f8f45'); put('WarnRing', F(560, 735, .02), 2.07); put('WarnRing', F(560, 735, .02), 1.3)
+    put('Arrow', F(612, 474, 1.05), 1, 72); put('Tomato', F(585, 370, .8)); put('Shake', F(440, 640), 1.3, src=food)
+    for o in [*food.values(), *(f[n] for n in ('Swirl', 'DoorGlow', 'Arrow', 'Tomato', 'Spark', 'Puff', 'Star', 'WarnRing', 'WarnLane', 'WarnArrow', 'AimRing', 'Shield', 'Fire'))]: o.hide_render = True
+    studio((0, -14.6, 14.6), (0, -.1, .25), RES, lens=47, samples=6, sky='#a9d6c4', ambient=.75)

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace ManagerOnDuty
 {
     /// <summary>Everything drawn over the 3D view during a shift: the awning, crew list, bubbles, conversations and reviews.</summary>
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour
     {
         class Chip { public Employee who; public Image back, focus; public RawImage alert; public Text status; }
         class Bubble { public RectTransform root; public Image ring; public RawImage icon; }
@@ -17,7 +17,7 @@ namespace ManagerOnDuty
         class Toast { public RectTransform root; public float age; }
 
         public RectTransform Root { get; private set; }
-        RectTransform play, world, crewList, card;
+        RectTransform play, over, world, crewList, card;
         Text dayName, ratingText, cashText, prompt, banner, lookLabel;
         RectTransform ratingStars; Image dayBar, promptBack, lookCover; Button lookButton;
         readonly List<Chip> chips = new List<Chip>(); readonly List<Bubble> bubbles = new List<Bubble>(); readonly List<Speech> speeches = new List<Speech>(); readonly List<Toast> toasts = new List<Toast>();
@@ -34,13 +34,14 @@ namespace ManagerOnDuty
             {
                 var es = new GameObject("EventSystem", typeof(EventSystem)); es.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
-            world = Ui.Fill(Ui.Rect(Root, "Over heads")); play = Ui.Fill(Ui.Rect(Root, "Play"));
+            world = Ui.Fill(Ui.Rect(Root, "Over heads")); play = Ui.Fill(Ui.Rect(Root, "Play")); over = Ui.Fill(Ui.Rect(Root, "Messages"));
             BuildAwning(onPause); BuildLook(onLook);
             crewList = Ui.Place(Ui.Rect(play, "Crew"), Ui.TopLeft, 14, -104, 196, 500);
-            promptBack = Ui.Place(Ui.Panel(play, Ui.Ink, 24, "Prompt"), Ui.Bottom, 0, 26, 420, 52);
+            promptBack = Ui.Place(Ui.Panel(over, Ui.Ink, 24, "Prompt"), Ui.Bottom, 0, 26, 420, 52);
             prompt = Ui.Label(promptBack.transform, "", 26, Ui.Paper, TextAnchor.MiddleCenter); Ui.Fill(prompt.rectTransform);
-            banner = Ui.Place(Ui.Label(play, "", 76, Ui.Paper, TextAnchor.MiddleCenter, Ui.Title), Ui.Middle, 0, 190, 1100, 120);
+            banner = Ui.Place(Ui.Label(over, "", 76, Ui.Paper, TextAnchor.MiddleCenter, Ui.Title), Ui.Middle, 0, 190, 1100, 120);
             var edge = banner.gameObject.AddComponent<Outline>(); edge.effectColor = Ui.DarkRed; edge.effectDistance = new Vector2(4, -4);
+            BuildScenes();
         }
         Action<Employee> pick;
 
@@ -75,9 +76,9 @@ namespace ManagerOnDuty
         /// <summary>Points the HUD at a new day. show = false for the title screen, where only the restaurant is visible.</summary>
         public void Open(Shift shift, bool show)
         {
-            this.shift = shift; play.gameObject.SetActive(show); shownCash = 0; bannerTime = 0; banner.text = "";
+            this.shift = shift; play.gameObject.SetActive(show); shownCash = 0; Marker = null; Hush = false;
             foreach (Transform t in crewList) Destroy(t.gameObject); chips.Clear();
-            foreach (var t in toasts) Destroy(t.root.gameObject); toasts.Clear();
+            ClearNews();
             dayName.text = shift.day.name; lookButton.gameObject.SetActive(shift.CanLook);
             foreach (var e in shift.crew) chips.Add(MakeChip(e, chips.Count));
         }
@@ -98,7 +99,7 @@ namespace ManagerOnDuty
 
         public void AddReview(Review r)
         {
-            var box = Ui.Panel(play, r.stars >= 4 ? Ui.Paper : r.stars == 3 ? Ui.Cream : Ui.Hex("#ffd9cf"), 14, "Review");
+            var box = Ui.Panel(over, r.stars >= 4 ? Ui.Paper : r.stars == 3 ? Ui.Cream : Ui.Hex("#ffd9cf"), 14, "Review");
             Ui.Place(box, Ui.TopRight, 280, -104, 256, 92);
             var stars = Ui.Place(Ui.Rect(box.transform, "Stars"), Ui.TopLeft, 12, -9, 110, 20); Ui.SetStars(Ui.Stars(stars, 20), 20, r.stars);
             Ui.Place(Ui.Label(box.transform, r.text, 19, Ui.Ink, TextAnchor.UpperLeft), Ui.TopLeft, 13, -33, 232, 56);
@@ -111,7 +112,9 @@ namespace ManagerOnDuty
         void LateUpdate()
         {
             if (shift == null) return;
-            if (play.gameObject.activeSelf) UpdateBars(Time.unscaledDeltaTime);
+            float dt = Time.unscaledDeltaTime; UpdateScene(dt); UpdateNews(dt);
+            if (quest != null) { UpdateFight(dt); return; }
+            if (play.gameObject.activeSelf) UpdateBars(dt);
             UpdateBubbles();
         }
 
@@ -122,6 +125,10 @@ namespace ManagerOnDuty
             shownCash = Mathf.MoveTowards(shownCash, shift.cash, dt * 60); cashText.text = "$" + Mathf.RoundToInt(shownCash);
             lookCover.enabled = shift.lookWait > 0; lookCover.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(shift.lookWait / shift.LookRecharge)); lookButton.interactable = shift.lookWait <= 0;
             foreach (var c in chips) UpdateChip(c);
+        }
+
+        void UpdateNews(float dt)
+        {
             if (bannerTime > 0) { bannerTime -= dt; banner.color = new Color(1, .98f, .94f, Mathf.Clamp01(bannerTime * 3)); if (bannerTime <= 0) banner.text = ""; }
             for (int i = toasts.Count - 1; i >= 0; i--)
             {
@@ -134,12 +141,19 @@ namespace ManagerOnDuty
         void UpdateBubbles()
         {
             bubbleCount = speechCount = 0;
-            foreach (var g in shift.guests) ShowGuest(g);
+            if (!Hush) foreach (var g in shift.guests) ShowGuest(g);
+            if (Marker != null) ShowBubble(Marker.Value, "complaint", 88, Ui.Purple, 1, 6 + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5)) * 14);
+            if (shift.manager.line != null) ShowSpeech(shift.manager);
             foreach (var e in shift.crew)
             {
-                if (e.problem != null) ShowBubble(e, e.problem.icon, 78, Ui.Red, 1, 6 + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5)) * 12);
+                if (e.problem != null && !Hush) ShowBubble(headOf(e), e.problem.icon, 78, Ui.Red, 1, 6 + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5)) * 12);
                 if (e.line != null) ShowSpeech(e);
             }
+            HideSpareBubbles();
+        }
+
+        void HideSpareBubbles()
+        {
             for (int i = bubbleCount; i < bubbles.Count; i++) bubbles[i].root.gameObject.SetActive(false);
             for (int i = speechCount; i < speeches.Count; i++) speeches[i].root.gameObject.SetActive(false);
         }
@@ -155,23 +169,23 @@ namespace ManagerOnDuty
         void ShowGuest(Guest g)
         {
             if (g.line != null) ShowSpeech(g);
-            if (g.state == GuestState.Complaining) { ShowBubble(g, "complaint", 78, Ui.Red, g.patience, 6 + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5)) * 12); return; }
+            if (g.state == GuestState.Complaining) { ShowBubble(headOf(g), "complaint", 78, Ui.Red, g.patience, 6 + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5)) * 12); return; }
             bool seated = g.state == GuestState.Waiting || g.state == GuestState.ToSeat;
             if (!seated && !(g.state == GuestState.Queue && g.patience < .6f)) return;
             var colour = g.patience > .55f ? Ui.Teal : g.patience > .3f ? Ui.Mustard : Ui.Red;
             float shake = g.patience < .22f ? Mathf.Sin(Time.unscaledTime * 30) * 3 : 0;
-            ShowBubble(g, g.dish.id, seated ? 58 : 46, colour, g.patience, 0, shake);
+            ShowBubble(headOf(g), g.dish.id, seated ? 58 : 46, colour, g.patience, 0, shake);
         }
 
-        bool ToCanvas(Walker w, out Vector2 at)
+        bool ToCanvas(Vector3 where, out Vector2 at)
         {
-            var s = cam.WorldToScreenPoint(headOf(w)); at = default;
+            var s = cam.WorldToScreenPoint(where); at = default;
             return s.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(world, s, null, out at);
         }
 
-        void ShowBubble(Walker w, string icon, float size, Color colour, float amount, float lift, float shake = 0)
+        void ShowBubble(Vector3 where, string icon, float size, Color colour, float amount, float lift, float shake = 0)
         {
-            if (!ToCanvas(w, out var at)) return;
+            if (!ToCanvas(where, out var at)) return;
             if (bubbleCount == bubbles.Count)
             {
                 var root = Ui.Place(Ui.Rect(world, "Bubble"), Ui.Middle, 0, 0, 60, 60); root.pivot = new Vector2(.5f, 0);
@@ -186,7 +200,7 @@ namespace ManagerOnDuty
 
         void ShowSpeech(Walker w)
         {
-            if (!ToCanvas(w, out var at)) return;
+            if (!ToCanvas(headOf(w), out var at)) return;
             if (speechCount == speeches.Count)
             {
                 var back = Ui.Panel(world, Ui.Paper, 16, "Speech"); Ui.Place(back, Ui.Middle, 0, 0, 200, 44); back.rectTransform.pivot = new Vector2(.5f, 0);
@@ -194,7 +208,8 @@ namespace ManagerOnDuty
                 speeches.Add(new Speech { root = back.rectTransform, back = back, text = text });
             }
             var s = speeches[speechCount++]; s.root.gameObject.SetActive(true); s.text.text = w.line; s.back.color = w.lineGood ? Ui.Paper : Ui.Hex("#ffd9cf");
-            s.root.sizeDelta = new Vector2(s.text.preferredWidth + 32, 44); s.root.anchoredPosition = at + new Vector2(0, 8);
+            float wide = s.text.preferredWidth + 32, room = Mathf.Max(0, (world.rect.width - wide) / 2 - 10);      // nobody talks off the edge of the screen
+            s.root.sizeDelta = new Vector2(wide, 44); s.root.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -room, room), at.y + 8);
         }
 
         public void Prompt(string text)

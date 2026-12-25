@@ -27,6 +27,10 @@ namespace ManagerOnDuty.EditorTools
         [MenuItem("Manager on Duty/Clear saved progress", priority = 1)]
         static void ClearSave() => PlayerPrefs.DeleteAll();
 
+        /// <summary>For testing: the next Play starts on Thursday, from the top.</summary>
+        [MenuItem("Manager on Duty/Skip to Thursday", priority = 2)]
+        static void SkipToThursday() { PlayerPrefs.SetInt("day", Forest.PortalDay); PlayerPrefs.SetInt("forest", 0); PlayerPrefs.Save(); }
+
         [MenuItem("Manager on Duty/Build the game", priority = 20)]
         static void Build()
         {
@@ -44,7 +48,7 @@ namespace ManagerOnDuty.EditorTools
         void OnPreprocessModel()
         {
             if (!assetPath.StartsWith("Assets/Resources/Models/")) return;
-            var m = (ModelImporter)assetImporter; bool person = assetPath.EndsWith("Person.fbx");
+            var m = (ModelImporter)assetImporter; bool person = assetPath.EndsWith("Person.fbx") || assetPath.EndsWith("Elf.fbx");
             m.importCameras = m.importLights = false;
             m.animationType = person ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None; m.importAnimation = person;
         }

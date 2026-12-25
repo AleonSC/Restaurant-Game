@@ -60,10 +60,10 @@ namespace ManagerOnDuty
             Ui.Place(Ui.Yellow(c, "Done", onDone), Ui.BottomRight, -34, 28, 200, 70);
         }
 
-        public static void DayIntro(Hud hud, DayPlan day, int week, bool first, Action onStart)
+        public static void DayIntro(Hud hud, DayPlan day, int week, bool first, Action onStart, string aside = null)
         {
-            var c = hud.OpenCard(Ui.Middle, 0, 0, 640, first ? 500 : 330, .45f); Heading(c, week > 0 ? $"{day.name}, week {week + 1}" : day.name, -30, 60);
-            Words(c, day.note, -122, 80);
+            var c = hud.OpenCard(Ui.Middle, 0, 0, 640, first ? 500 : aside != null ? 390 : 330, .45f); Heading(c, week > 0 ? $"{day.name}, week {week + 1}" : day.name, -30, 60);
+            Words(c, day.note, -122, 80); if (aside != null) Words(c, aside, -210, 50, 26, Ui.Teal);
             if (first)
             {
                 var tips = new[] { ("phone", "Slacking? Call it out."), ("confused", "Confused? Show them how."), ("sad", "Upset? Hear them out.") };
@@ -114,11 +114,41 @@ namespace ManagerOnDuty
             Ui.Place(Ui.Yellow(c, "Work another week", onAgain, 30), Ui.Bottom, -110, 34, 360, 86); Ui.Place(Ui.Plain(c, "Go home", onTitle), Ui.Bottom, 190, 34, 210, 86);
         }
 
-        public static void Paused(Hud hud, bool muted, Action onResume, Action onMute, Action onRestart, Action onTitle)
+        static readonly Color DeepGreen = Ui.Hex("#173f30");
+
+        /// <summary>After the fight: like a day's results, but the customers were goblins.</summary>
+        public static void QuestWon(Hud hud, Quest q, List<Review> reviews, List<Perk> gear, Action<Perk> onPick)
+        {
+            var c = hud.OpenCard(Ui.Middle, 0, 0, 900, 700, .5f); Heading(c, "Quest complete", -26, 56, DeepGreen);
+            var stars = Ui.Place(Ui.Rect(c, "Stars"), Ui.Top, -52, -108, 312, 60); Ui.SetStars(Ui.Stars(stars, 60), 60, q.Stars); Ui.Place(Ui.Label(c, q.Stars.ToString("0.0"), 58, Ui.Ink), Ui.Top, 178, -106, 120, 64);
+            var facts = new[] { ("$" + q.gold, "goblin gold"), (q.beaten.ToString(), "customers served"), (Mathf.RoundToInt(q.hurtTaken).ToString(), "damage taken"), (q.retries.ToString(), "times fainted") };
+            for (int i = 0; i < 4; i++) { Ui.Place(Ui.Label(c, facts[i].Item1, 44, Ui.Teal, TextAnchor.MiddleCenter), Ui.Top, (i - 1.5f) * 200, -186, 190, 54); Ui.Place(Ui.Label(c, facts[i].Item2, 22, Ui.Soft, TextAnchor.MiddleCenter), Ui.Top, (i - 1.5f) * 200, -232, 190, 30); }
+            float y = -282;
+            foreach (var r in reviews.Take(2))
+            {
+                var row = Ui.Place(Ui.Panel(c, r.stars >= 4 ? Ui.Cream : Ui.Hex("#ffd9cf"), 14), Ui.Top, 0, y, 800, 56); y -= 64;
+                var st = Ui.Place(Ui.Rect(row.transform, "Stars"), Ui.Left, 18, 0, 124, 24); Ui.SetStars(Ui.Stars(st, 24), 24, r.stars); Ui.Place(Ui.Label(row.transform, r.text, 24, Ui.Ink), Ui.Left, 160, 0, 630, 50);
+            }
+            Ui.Place(Ui.Label(c, "Take something home", 28, Ui.Ink, TextAnchor.MiddleCenter), Ui.Bottom, 0, 214, 800, 40);
+            for (int i = 0; i < gear.Count; i++)
+            {
+                var p = gear[i]; var b = Ui.Place(Ui.Yellow(c, "", () => onPick(p)), Ui.Bottom, (i - (gear.Count - 1) / 2f) * 280, 30, 268, 176);
+                Ui.Place(Ui.Label(b.transform, p.name, 27, Ui.Ink, TextAnchor.MiddleCenter), Ui.Top, 0, -20, 252, 44); Ui.Place(Ui.Label(b.transform, p.text, 22, Ui.Ink, TextAnchor.UpperCenter), Ui.Top, 0, -70, 236, 80);
+            }
+        }
+
+        public static void Fainted(Hud hud, string words, string waveName, Action onRetry, Action onTitle)
+        {
+            var c = hud.OpenCard(Ui.Middle, 0, 0, 680, 360, .45f); Heading(c, "She fainted", -30, 56, DeepGreen); Words(c, words, -128, 60);
+            Ui.Place(Ui.Label(c, "Back to: " + waveName, 24, Ui.Soft, TextAnchor.MiddleCenter), Ui.Bottom, 0, 122, 600, 34);
+            Ui.Place(Ui.Yellow(c, "Get back up", onRetry, 32), Ui.Bottom, -106, 30, 340, 82); Ui.Place(Ui.Plain(c, "Go home", onTitle), Ui.Bottom, 186, 30, 190, 82);
+        }
+
+        public static void Paused(Hud hud, bool muted, Action onResume, Action onMute, Action onRestart, Action onTitle, string resume = "Back to work", string restart = "Restart the day")
         {
             var c = hud.OpenCard(Ui.Middle, 0, 0, 460, 500, .5f); Heading(c, "On break", -28);
-            Ui.Place(Ui.Yellow(c, "Back to work", onResume), Ui.Top, 0, -122, 350, 82); Ui.Place(Ui.Plain(c, muted ? "Sound off" : "Sound on", onMute), Ui.Top, 0, -216, 350, 70);
-            Ui.Place(Ui.Plain(c, "Restart the day", onRestart), Ui.Top, 0, -298, 350, 70); Ui.Place(Ui.Plain(c, "Go home", onTitle), Ui.Top, 0, -380, 350, 70);
+            Ui.Place(Ui.Yellow(c, resume, onResume), Ui.Top, 0, -122, 350, 82); Ui.Place(Ui.Plain(c, muted ? "Sound off" : "Sound on", onMute), Ui.Top, 0, -216, 350, 70);
+            Ui.Place(Ui.Plain(c, restart, onRestart), Ui.Top, 0, -298, 350, 70); Ui.Place(Ui.Plain(c, "Go home", onTitle), Ui.Top, 0, -380, 350, 70);
         }
     }
 }

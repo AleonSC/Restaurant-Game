@@ -24,6 +24,13 @@ namespace ManagerOnDuty
         Transform cast, ring; Text sign;
         float managerActing;
 
+        /// <summary>She has pointed ears now. Nobody will say anything.</summary>
+        public bool Ears;
+        /// <summary>Something else is moving the manager, so leave her alone.</summary>
+        public bool ManagerTaken;
+        GameObject doorGlow; Light doorLight; float haunted;
+        public static Vector3 WalkInDoor => Models.At(1028, 150, 1.05f);
+
         public void Build(GameConfig config)
         {
             this.config = config;
@@ -58,7 +65,7 @@ namespace ManagerOnDuty
         /// <summary>Clears the floor and sets up a new day.</summary>
         public void Open(Shift shift)
         {
-            this.shift = shift;
+            this.shift = shift; ManagerTaken = false; Haunt(false);
             foreach (Transform c in cast) Destroy(c.gameObject);
             people.Clear(); plates.Clear();
             Manager = Character.Create(cast, "Manager"); people[shift.manager] = Manager; DressManager();
@@ -75,7 +82,20 @@ namespace ManagerOnDuty
         public void DressManager()
         {
             sign.text = config.restaurantName;
-            Manager.Dress(config.manager, Ui.Hex("#34405e"), "Manager_Outfit", "Headset");
+            Manager.Dress(config.manager, Ui.Hex("#34405e"), "Manager_Outfit", "Headset"); Manager.Show("Ears_Elf", Ears);
+        }
+
+        /// <summary>Makes the walk-in glow and the lights misbehave.</summary>
+        public void Haunt(bool on)
+        {
+            haunted = on ? 1 : 0;
+            if (on && !doorGlow)
+            {
+                doorGlow = Models.Item("DoorGlow", transform, 1, "Forest"); doorGlow.transform.position = WalkInDoor;
+                doorLight = new GameObject("Walk-in light").AddComponent<Light>(); doorLight.transform.SetParent(doorGlow.transform, false); doorLight.transform.position = WalkInDoor + new Vector3(0, .3f, -.9f);
+                doorLight.type = LightType.Point; doorLight.range = 9; doorLight.color = Ui.Hex("#a86bff"); doorLight.shadows = LightShadows.None;
+            }
+            if (doorGlow) doorGlow.SetActive(on);
         }
 
         /// <summary>The manager points at someone for a moment.</summary>
@@ -90,15 +110,27 @@ namespace ManagerOnDuty
             foreach (var e in shift.crew) ShowEmployee(e, people[e]);
             ShowGuests();
             ShowFood();
+            float power = 1;
+            if (haunted > 0)
+            {
+                float t = Time.time; power = Mathf.PerlinNoise(t * 9, 0) > .55f ? .8f : .12f;
+                doorLight.intensity = 9 + Mathf.Sin(t * 5) * 3; doorGlow.transform.localScale = Vector3.one * (1 + Mathf.Sin(t * 5) * .015f);
+            }
             for (int r = 0; r < 2; r++)        // the room she isn't watching goes a little dark
             {
                 glow[r] = Mathf.MoveTowards(glow[r], (int)shift.ManagerRoom == r ? 1 : 0, Time.unscaledDeltaTime * 2.5f);
-                foreach (var l in roomLights[r]) l.intensity = Mathf.Lerp(.4f, 6, glow[r]);
+                foreach (var l in roomLights[r]) l.intensity = Mathf.Lerp(.4f, 6, glow[r]) * power;
             }
+        }
+
+        static void Stare(Walker w, Character c, bool sitting)
+        {
+            w.Face(new Pt(1028, 144)); w.moving = false; c.Follow(w); c.Hold(null); c.Feel(Mood.Flat); c.Play(sitting ? "Sit" : "Idle");
         }
 
         void ShowManager()
         {
+            if (ManagerTaken) return;
             var m = shift.manager; Manager.Follow(m); Manager.Hold("Clipboard");
             managerActing -= Time.deltaTime;
             Manager.Play(m.moving ? "ClipboardWalk" : managerActing > 0 ? "Point" : "Clipboard");
@@ -107,6 +139,7 @@ namespace ManagerOnDuty
 
         void ShowEmployee(Employee e, Character c)
         {
+            if (shift.frozen) { Stare(e, c, false); return; }
             c.Follow(e); string p = e.problem?.id;
             c.Hold(p == "phone" ? "Phone" : p == "snack" ? "Snack" : e.carrying != null ? "Tray" : e.role == Role.Cook && e.working ? "Spatula" : null);
             if (e.problem != null)
@@ -129,6 +162,8 @@ namespace ManagerOnDuty
                 {
                     people[g] = c = Character.Create(cast, "Customer " + g.id); DressGuest(g, c); c.Follow(g, true);
                 }
+                bool seated = g.state == GuestState.Waiting || g.state == GuestState.Eating;
+                if (shift.frozen) { if (seated) { c.Feel(Mood.Flat); c.Play("Sit"); } else Stare(g, c, false); continue; }
                 c.Follow(g);
                 bool fed = g.state == GuestState.Eating, cross = !fed && (g.patience < .33f || g.state == GuestState.Complaining || g.stormedOut);
                 c.Feel(cross ? Mood.Angry : fed || g.patience > .6f ? Mood.Happy : Mood.Flat);

@@ -19,6 +19,12 @@ COLOURS = {
     'Lettuce': ('#8ccc4c', .6, 0, 0), 'Tomato': ('#e2462f', .4, 0, 0), 'Fry': ('#ffcf5a', .6, 0, 0), 'Sausage': ('#b5452f', .4, 0, 0),
     'Pink': ('#ff9fb6', .35, 0, 0), 'Blue': ('#3f8fd2', .4, 0, 0), 'Purple': ('#7a4fa0', .5, 0, 0), 'Glass': ('#bfe6ee', .1, 0, 0),
     'Screen': ('#bff3ff', .3, 0, 1.6), 'Lamp': ('#ffd98a', .3, 0, 3), 'Fire': ('#ff7a2a', .5, 0, 2.5), 'Tear': ('#6fc3f2', .1, 0, 0),
+    # the forest
+    'ElfGreen': ('#4f9a4a', .7, 0, 0), 'ElfDark': ('#2c4a3a', .75, 0, 0), 'ElfCape': ('#1c6650', .8, 0, 0), 'Leather': ('#8a5430', .6, 0, 0), 'LeatherDark': ('#5c3622', .6, 0, 0),
+    'Gold': ('#f4c04a', .3, 0, 0), 'Gem': ('#5af0bd', .15, 0, 1.4), 'Lip': ('#c74f5f', .4, 0, 0), 'Iris': ('#2fae74', .2, 0, 0), 'Shade': ('#7fae7a', .8, 0, 0), 'Rope': ('#d9bd86', .8, 0, 0),
+    'Moss': ('#5b9a45', .95, 0, 0), 'MossDark': ('#4a8440', .95, 0, 0), 'Path': ('#c9a873', .95, 0, 0), 'Stone': ('#9a9893', .85, 0, 0), 'StoneDark': ('#6a6678', .85, 0, 0),
+    'Rag': ('#8c6b3f', .9, 0, 0), 'RagPatch': ('#b98a4a', .9, 0, 0), 'Bark': ('#7a5a3e', .85, 0, 0), 'BarkDark': ('#5f4029', .85, 0, 0), 'Pine': ('#3e6b45', .85, 0, 0), 'PineLight': ('#467750', .85, 0, 0), 'LeafDeep': ('#3f7f42', .85, 0, 0),
+    'Magic': ('#a86bff', .3, 0, 2.2), 'MagicLight': ('#e3ccff', .3, 0, 2.6), 'Warn': ('#ff5a3c', .5, 0, .9), 'Glow': ('#c8ff8a', .3, 0, 2.4),
 }
 
 def reset():

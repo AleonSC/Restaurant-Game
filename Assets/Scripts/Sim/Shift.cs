@@ -156,9 +156,13 @@ namespace ManagerOnDuty
             events.Add(new ShiftEvent { kind = kind, who = who, amount = amount, review = review });
 
         /// <summary>Advances the restaurant. moveX/moveY steer the manager directly (y is down).</summary>
+        /// <summary>Everyone has stopped to stare at something. Only the manager can move.</summary>
+        public bool frozen;
+
         public void Step(float dt, float moveX = 0, float moveY = 0)
         {
             if (result != ShiftResult.Running) return;
+            if (frozen) { StepManager(dt, moveX, moveY); foreach (var e in crew) e.TickSpeech(dt); foreach (var g in guests) g.TickSpeech(dt); return; }
             time += dt;
             StepManager(dt, moveX, moveY);
             lookWait = Math.Max(0, lookWait - dt);

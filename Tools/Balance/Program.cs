@@ -1,4 +1,4 @@
-// Plays every day many times at different skill levels, to tune the difficulty without opening Unity:
+// Plays every day and the forest many times at different skill levels, to tune the difficulty without opening Unity:
 //   dotnet run -c Release --project Tools/Balance
 using System;
 using System.Linq;
@@ -10,6 +10,28 @@ var perkOrder = new[] { "shoes", "basket", "signs", "mints", "cams" };
 var jobs = (from p in players from day in Enumerable.Range(0, Content.Days.Length) select (p, day)).ToArray();
 var rows = jobs.AsParallel().AsOrdered().Select(j => Play(j.p, j.day)).ToArray();
 for (int i = 0; i < rows.Length; i++) Console.WriteLine((jobs[i].day == 0 ? $"\n{jobs[i].p.name}\n" : "") + rows[i]);
+
+Console.WriteLine("\nThe forest\n" + string.Join("\n", players.AsParallel().AsOrdered().Select(p => Fight(p.name, p.smarts, p.thinking > 0))));
+
+string Fight(string name, float smarts, bool plays)
+{
+    double won = 0, tries = 0, secs = 0, hurt = 0, stars = 0; var falls = new int[Forest.Waves.Length];
+    for (int i = 0; i < runs; i++)
+    {
+        int wave = 0, fell = 0; bool first = true;
+        while (true)       // like the game: after a fall you start again at the same wave
+        {
+            var q = new Quest(plays ? perkOrder.Take(Forest.PortalDay) : new string[0], 0, wave, i * 7919 + fell) { retries = fell }; var bot = new AutoElf(q, smarts, i + fell);
+            while (q.result == QuestResult.Running && q.time < 600) { q.events.Clear(); q.Step(1 / 50f, plays ? bot.Next(1 / 50f) : default); }
+            if (q.time >= 600) throw new Exception("fight never ended");
+            secs += q.time; if (first) { hurt += q.hurtTaken; first = false; }
+            if (q.result == QuestResult.Won) { won += fell == 0 ? 1 : 0; stars += q.Stars; break; }
+            falls[Math.Min(q.wave, falls.Length - 1)]++; wave = q.wave; if (++fell >= 8) break;
+        }
+        tries += fell;
+    }
+    return $"  {name,-14} first try {won / runs,4:0%}  falls {tries / runs,4:0.0}  {secs / runs,4:0}s  hurt {hurt / runs,4:0}  stars {stars / runs:0.0}  falls by wave {string.Join(" ", falls)}";
+}
 
 string Play((string name, float smarts, float thinking) p, int day)
 {

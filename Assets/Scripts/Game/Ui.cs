@@ -10,7 +10,7 @@ namespace ManagerOnDuty
     public static class Ui
     {
         public static readonly Color Red = Hex("#d8322a"), DarkRed = Hex("#a3211f"), Mustard = Hex("#ffc22e"), DarkMustard = Hex("#d9981a"), Ink = Hex("#2a1620"),
-            Paper = Hex("#fffaf0"), Cream = Hex("#fff1d6"), Teal = Hex("#0e6b70"), DarkTeal = Hex("#0a4a50"), Aqua = Hex("#8fd3c8"), Soft = Hex("#7a5f63");
+            Paper = Hex("#fffaf0"), Cream = Hex("#fff1d6"), Teal = Hex("#0e6b70"), DarkTeal = Hex("#0a4a50"), Aqua = Hex("#8fd3c8"), Soft = Hex("#7a5f63"), Purple = Hex("#a86bff");
 
         static Font title, body; static Sprite round, circle;
 

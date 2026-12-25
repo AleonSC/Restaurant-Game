@@ -7,11 +7,11 @@ namespace ManagerOnDuty
     public static class Models
     {
         static readonly Dictionary<string, Material> tints = new Dictionary<string, Material>();
-        static Dictionary<string, AnimationClip> clips;
-        static GameObject food;
+        static readonly Dictionary<string, Dictionary<string, AnimationClip>> clips = new Dictionary<string, Dictionary<string, AnimationClip>>();
+        static readonly Dictionary<string, GameObject> sets = new Dictionary<string, GameObject>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { tints.Clear(); clips = null; food = null; }
+        static void Reset() { tints.Clear(); clips.Clear(); sets.Clear(); }
 
         /// <summary>Floor plan point to world position. The floor is 16 x 12 metres, centred on the origin.</summary>
         public static Vector3 At(float x, float y, float height = 0) =>
@@ -29,26 +29,38 @@ namespace ManagerOnDuty
             return holder;
         }
 
-        /// <summary>One item from Food.fbx: a dish, a Ticket or the floor Ring. Its front faces the camera.</summary>
-        public static GameObject Item(string name, Transform parent, float scale = 1)
+        /// <summary>One item from Food.fbx (a dish, a Ticket, the floor Ring) or from Forest.fbx. Its front faces the camera.</summary>
+        public static GameObject Item(string name, Transform parent, float scale = 1, string set = "Food")
         {
             var holder = new GameObject(name); holder.transform.SetParent(parent, false);
             holder.transform.localRotation = Quaternion.Euler(0, 180, 0); holder.transform.localScale = Vector3.one * scale;
-            if (!food) food = Resources.Load<GameObject>("Models/Food");
-            var part = food ? food.transform.Find(name) : null;
+            if (!sets.TryGetValue(set, out var all) || !all) sets[set] = all = Resources.Load<GameObject>("Models/" + set);
+            var part = all ? all.transform.Find(name) : null;
             if (part) Object.Instantiate(part.gameObject, holder.transform, false);
             return holder;
         }
 
-        public static AnimationClip Clip(string name)
+        public static AnimationClip Clip(string name, string model = "Person")
         {
-            if (clips == null)
+            if (!clips.TryGetValue(model, out var set))
             {
-                clips = new Dictionary<string, AnimationClip>();
-                foreach (var c in Resources.LoadAll<AnimationClip>("Models/Person"))
-                    if (!c.name.StartsWith("__")) clips[c.name.Substring(c.name.LastIndexOf('|') + 1)] = c;      // "Rig|Walk" -> "Walk"
+                clips[model] = set = new Dictionary<string, AnimationClip>();
+                foreach (var c in Resources.LoadAll<AnimationClip>("Models/" + model))
+                    if (!c.name.StartsWith("__")) set[c.name.Substring(c.name.LastIndexOf('|') + 1)] = c;      // "Rig|Walk" -> "Walk"
             }
-            return clips.TryGetValue(name, out var clip) ? clip : null;
+            return set.TryGetValue(name, out var clip) ? clip : null;
+        }
+
+        /// <summary>Recolours something that glows.</summary>
+        public static void Light(Renderer r, Color colour)
+        {
+            string key = "glow#" + ColorUtility.ToHtmlStringRGB(colour);
+            if (!tints.TryGetValue(key, out var m) || !m)
+            {
+                tints[key] = m = new Material(r.sharedMaterial) { name = key, color = colour };
+                m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", colour * 1.6f);
+            }
+            r.sharedMaterial = m;
         }
 
         /// <summary>Recolours the named materials on a character. Same colours share one material.</summary>
