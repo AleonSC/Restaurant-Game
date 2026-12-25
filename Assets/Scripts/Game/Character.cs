@@ -11,7 +11,7 @@ namespace ManagerOnDuty
     public class Character : MonoBehaviour
     {
         static readonly string[] Faces = { "Eyes_Open", "Eyes_Closed", "Brows_Calm", "Brows_Angry", "Brows_Sad", "Mouth_Smile", "Mouth_Flat", "Mouth_Sad", "Mouth_Open", "Tears" };
-        static readonly string[] AllProps = { "Prop_Phone", "Prop_Clipboard", "Prop_Tray", "Prop_Snack", "Prop_Spatula", "Prop_Club", "Prop_Tomato" };
+        static readonly string[] AllProps = { "Prop_Phone", "Prop_Scroll", "Prop_Clipboard", "Prop_Tray", "Prop_Snack", "Prop_Spatula", "Prop_Club", "Prop_Tomato" };
 
         readonly Dictionary<string, Renderer> parts = new Dictionary<string, Renderer>();
         PlayableGraph graph; AnimationMixerPlayable mixer;

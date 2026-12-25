@@ -17,7 +17,7 @@ namespace ManagerOnDuty
 
         // Saved between days
         int day, week, totalCash; float rating; List<string> perks = new List<string>();
-        int forest; bool ears;       // spoilers: how far she got on Thursday (0 = nowhere), and what she came back with
+        int forest; bool ears;       // spoilers: how far she got in the forest (0 = nowhere), and what she came back with
 
         void Start()
         {
@@ -210,7 +210,7 @@ namespace ManagerOnDuty
         void HandleEvents()
         {
             var news = shift.events.ToArray(); shift.events.Clear();      // talking to someone can add more events
-            bool over = false, glow = false; Walker arrived = null;
+            bool over = false, glow = mode == Mode.Playing && day == Forest.PortalDay && shift.DayProgress >= Forest.PortalAt; Walker arrived = null;
             foreach (var ev in news)
                 switch (ev.kind)
                 {
@@ -224,7 +224,7 @@ namespace ManagerOnDuty
                     case ShiftEvent.Kind.Complaint: sfx.Play("complaint"); hud.Banner("\u201cManager!\u201d", 1.6f); break;
                     case ShiftEvent.Kind.StormOut: sfx.Play("storm"); break;
                     case ShiftEvent.Kind.Review: hud.AddReview(ev.review); break;
-                    case ShiftEvent.Kind.Rush: if (day == Forest.PortalDay) { glow = true; break; } sfx.Play("rush"); hud.Banner("Rush!"); break;
+                    case ShiftEvent.Kind.Rush: sfx.Play("rush"); hud.Banner("Rush!"); break;
                     case ShiftEvent.Kind.Closing: hud.Banner("Doors closed. Finish up!", 2.6f); break;
                     case ShiftEvent.Kind.Arrived: arrived = ev.who; break;
                     case ShiftEvent.Kind.Over: over = true; break;
@@ -259,7 +259,7 @@ namespace ManagerOnDuty
 
         void LoadSave()
         {
-            day = Mathf.Clamp(PlayerPrefs.GetInt("day", 0), 0, Content.Days.Length - 1); week = PlayerPrefs.GetInt("week", 0); totalCash = PlayerPrefs.GetInt("cash", 0); rating = PlayerPrefs.GetFloat("rating", 4); forest = PlayerPrefs.GetInt("forest", 0); ears = PlayerPrefs.GetInt("ears", 0) == 1;
+            day = Mathf.Clamp(PlayerPrefs.GetInt("day", 0), 0, Content.Days.Length - 1); week = PlayerPrefs.GetInt("week", 0); totalCash = PlayerPrefs.GetInt("cash", 0); rating = PlayerPrefs.GetFloat("rating", 4); forest = PlayerPrefs.GetInt("forest", 0); ears = PlayerPrefs.GetInt("ears", 0) == 1; if (day != Forest.PortalDay) forest = 0;
             perks = PlayerPrefs.GetString("perks", "").Split(',').Where(p => p != "").ToList();
             if (PlayerPrefs.HasKey("name")) config.managerName = PlayerPrefs.GetString("name");
             if (PlayerPrefs.HasKey("look")) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString("look"), config.manager);

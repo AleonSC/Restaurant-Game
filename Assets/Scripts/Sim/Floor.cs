@@ -14,8 +14,8 @@ namespace ManagerOnDuty
     /// <summary>The floor plan and walking routes. Blender/build_restaurant.py builds the 3D restaurant to these same numbers.</summary>
     public static class Floor
     {
-        /// <summary>Where she stands to open the walk-in fridge.</summary>
-        public static readonly Pt WalkIn = new Pt(1028, 172);
+        /// <summary>Where she stops to stare at the walk-in fridge.</summary>
+        public static readonly Pt WalkIn = new Pt(1000, 300);
         public const float W = 1120, H = 840, UnitsPerMetre = 70, WallY = 378;
         const int Cell = 20, GW = (int)W / Cell, GH = (int)H / Cell;
 

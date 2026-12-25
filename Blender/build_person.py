@@ -231,6 +231,7 @@ def animations():
     clip('Work', 20, lambda t: {'Spine': (12, 0, S(t) * 3), 'Head': (-6, 0, 0), 'ArmR': (-48 + S(t, 2) * 9, 0, 10), 'ForearmR': (-34 - S(t, 2) * 14, 0, 16), 'ArmL': (-46 - S(t, 2) * 7, 0, -10), 'ForearmL': (-36 + S(t, 2) * 10, 0, -16), 'Hips@': (0, 0, abs(S(t)) * .008)})
     clip('Phone', 60, lambda t: {'Spine': (6, 0, 0), 'Head': (6 + S(t) * 2, 0, 5), 'ArmR': (-38, -6, 14), 'ForearmR': (-84 + S(t, 3) * 2, 0, 24), 'ArmL': (-36, 6, -14), 'ForearmL': (-78 + S(t, 5) * 4, 0, -36), 'Hips@': (S(t) * .01, 0, 0), 'Hips': (0, S(t) * 2, 0)})
     clip('Chat', 48, lambda t: {'Spine': (0, S(t) * 4, S(t) * 8), 'Head': (-7 + S(t, 2) * 6, S(t) * 6, 0), 'ArmR': (-40 + S(t, 2) * 16, 16, 0), 'ForearmR': (-62 + S(t, 2, .2) * 22, 14, 0), 'ArmL': (-26 - S(t, 2) * 14, -16, 0), 'ForearmL': (-58 + S(t, 2, .5) * 22, -14, 0), 'Hips@': (0, 0, abs(S(t, 2)) * .01)})
+    clip('Scroll', 72, lambda t: {'Spine': (5 + S(t), 0, 0), 'Head': (7 + S(t) * 2, 0, 0), 'ArmR': (-74 + S(t), 0, 22), 'ForearmR': (-62 + S(t, 2) * 2, 0, 26), 'ArmL': (-50, 0, -16), 'ForearmL': (-72 + max(0, S(t, 4)) * 7, 0, -40), 'Hips@': (S(t) * .008, 0, 0)})      # for Prop_Scroll
     clip('Sleep', 72, lambda t: {'Spine': (10 + S(t) * 3, 6, 0), 'Head': (6 + S(t) * 6, 17, 0), 'ArmR': (-6, 4, 0), 'ArmL': (-6, -4, 0), 'Hips': (0, S(t) * 2, 0), 'Hips@': (S(t) * .01, 0, -.012)})
     clip('Snack', 40, lambda t: {'Head': (-6 + max(0, S(t)) * 8, 0, 0), 'ArmR': (-34, 0, 12), 'ForearmR': (-72, 0, 26), 'ArmL': (-44 - max(0, S(t)) * 24, 0, -20), 'ForearmL': (-66 - max(0, S(t)) * 46, 0, -36), 'Hips@': (0, 0, abs(S(t, 2)) * .008)})
     clip('Dance', 24, lambda t: {'Hips@': (S(t) * .05, 0, -abs(S(t)) * .03 + .02), 'Hips': (0, S(t) * 9, S(t) * 14), 'Spine': (0, -S(t) * 12, 0), 'Head': (-7, S(t) * 12, 0), 'ArmR': (-70 - S(t, 2) * 30, 50 + S(t) * 35, 0), 'ForearmR': (-60, 20, 0), 'ArmL': (-70 + S(t, 2) * 30, -50 + S(t) * 35, 0), 'ForearmL': (-60, -20, 0), 'LegR': (0, 5 + S(t) * 7, 0), 'LegL': (0, -5 + S(t) * 7, 0)})
@@ -252,8 +253,17 @@ def animations():
     clip('Topple', 14, lambda t: (lambda k: {'Hips@': (0, .16 * k, -.245 * k + math.sin(math.pi * min(1, t * 1.5)) * .22), 'Hips': (-86 * k, 0, 0), 'Head': (12 * k, 0, 0), 'ArmR': (-60 * k, 74 * k, 0), 'ArmL': (-60 * k, -74 * k, 0), 'LegR': (-26 * k, 12 * k, 0), 'LegL': (-26 * k, -12 * k, 0)})(min(1, t * 1.5)))
     clip('Cheer', 24, lambda t: {'Hips@': (0, 0, abs(S(t)) * .07), 'ArmR': (-150, 24 + S(t, 2) * 10, 0), 'ForearmR': (-20, 0, 0), 'ArmL': (-150, -24 - S(t, 2) * 10, 0), 'ForearmL': (-20, 0, 0), 'Head': (-8, 0, 0)})
 
+def big_phone():
+    """The phone people hold when something is glowing behind them: large, and right up at the nose. Modelled where it should be seen, then moved into the hand."""
+    act = bpy.data.actions['Scroll']; RIG.animation_data.action = act
+    if act.slots: RIG.animation_data.action_slot = act.slots[0]
+    bpy.context.scene.frame_set(0); bpy.context.view_layer.update(); b = RIG.pose.bones['ForearmR']; hand = b.matrix @ b.bone.matrix_local.inverted(); palm = hand @ Vector((-.277, -.012, .425))
+    top = join([box((.17, .026, .3), (0, 0, .13), 'Aqua', .022), box((.145, .008, .262), (0, .015, .13), 'Screen', .003), ball(.016, (.045, -.013, .235), 'Black', scale=(1, .5, 1)), ball(.016, (.005, -.013, .235), 'Black', scale=(1, .5, 1))], 'Prop_Scroll')
+    top.data.transform(hand.inverted() @ Matrix.Translation(palm + Vector((.05, -.045, .0))) @ Matrix.Rotation(math.radians(20), 4, 'X') @ Matrix.Rotation(math.radians(8), 4, 'Z')); wear(top, 'ForearmR'); RIG.animation_data.action = None
+    for pb in RIG.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+
 if __name__ == '__main__':
     reset(); bpy.context.scene.render.fps = 24
-    RIG = skeleton(); body(); head(); hair(); clothes(); fantasy(); props(); animations()
+    RIG = skeleton(); body(); head(); hair(); clothes(); fantasy(); props(); animations(); big_phone()
     export('Person', anim=True)
     print('PERSON', len(bpy.data.objects), 'objects', sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'), 'faces', len(bpy.data.actions), 'clips')

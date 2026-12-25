@@ -17,9 +17,9 @@ You run a diner. You never cook, take an order or carry a plate. You keep the pe
 | Pause | Esc or P | Start |
 
 <details>
-<summary><b>Spoilers: something happens on Thursday</b> (don't show her this bit)</summary>
+<summary><b>Spoilers: something happens on Tuesday</b> (don't show her this bit)</summary>
 
-The first rush on Thursday stops dead because the walk-in is glowing. She opens it, and comes out in a forest as a Wood Elf with four waves of goblins who want the manager. Win and she's back at the diner on Friday, with one piece of gear and the ears.
+About 30 seconds into Tuesday, light starts leaking out round the walk-in door. Up close it switches to her eyes: she looks around, everyone's on their phones, so she opens it, finds a portal and walks in anyway. She comes out in a forest as a Wood Elf with four waves of goblins who want the manager. Win and she's back at the diner on Wednesday, with one piece of gear and the ears.
 
 | | Keyboard / mouse | Gamepad |
 |---|---|---|
@@ -28,11 +28,12 @@ The first rush on Thursday stops dead because the walk-in is glowing. She opens 
 | Blink | Space or Shift | A |
 | Clipboard (blocks; time it right to send tomatoes back) | E or right click | Left trigger or X |
 | The Look (stuns) | Q | Right bumper |
-| Skip a scene | Space or Esc | A |
+| Open the door, walk in | E, Space or click (move the mouse to look around) | A (right stick looks around) |
+| Skip a scene | Esc | Start |
 
-To see it quickly: **Manager on Duty > Skip to Thursday**, press Play, then Continue. It starts about 40 seconds in. The game saves after each wave.
+To see it quickly: **Manager on Duty > Skip to the surprise**, press Play, then Continue. The game saves after each wave.
 
-Every goblin, joke and number is in `Assets/Scripts/Sim/ForestContent.cs`.
+Every goblin, joke and number is in `Assets/Scripts/Sim/ForestContent.cs`. `PortalDay` and `PortalAt` set when it happens.
 </details>
 
 ## Make it hers

@@ -13,7 +13,7 @@ namespace ManagerOnDuty
 
         static readonly Color Pine = Ui.Hex("#173f30"), Moss = Ui.Hex("#2a6a4a"), Lime = Ui.Hex("#a9e86a"), Cloak = new Color(.06f, .1f, .09f, .72f);
 
-        Quest quest; RectTransform fight, cinema, health, wave, boss, bossFill; Text healthText, waveText, goldText, caption, speaker; Image flash, healthColour;
+        Quest quest; RectTransform fight, cinema, health, wave, boss, bossFill; Text skipHint, healthText, waveText, goldText, caption, speaker; Image flash, healthColour;
         readonly List<Skill> skills = new List<Skill>(); readonly List<Bar> bars = new List<Bar>();
         float flashFade, bars01, shownGold; bool scene;
         /// <summary>A place in the world that needs looking at.</summary>
@@ -30,11 +30,12 @@ namespace ManagerOnDuty
             }
             speaker = Ui.Place(Ui.Label(cinema, "", 30, Ui.Mustard, TextAnchor.LowerCenter, Ui.Title), Ui.Bottom, 0, 66, 1100, 40);
             caption = Ui.Place(Ui.Label(cinema, "", 34, Ui.Paper, TextAnchor.MiddleCenter), Ui.Bottom, 0, 14, 1300, 50);
+            skipHint = Ui.Place(Ui.Label(cinema, "Esc to skip", 22, new Color(1, 1, 1, .45f), TextAnchor.MiddleRight), Ui.TopRight, -28, -38, 240, 36); skipHint.enabled = false;
             flash = Ui.Panel(Root, Color.clear, 0, "Flash"); Ui.Fill(flash.rectTransform);
         }
 
         /// <summary>Black bars for a scene. Everything else on the HUD hides.</summary>
-        public void Cinema(bool on) { scene = on; Caption(null, ""); if (on) { play.gameObject.SetActive(false); if (fight) fight.gameObject.SetActive(false); Prompt(null); } else { play.gameObject.SetActive(quest == null); if (fight) fight.gameObject.SetActive(quest != null); } }
+        public void Cinema(bool on) { scene = on; promptBack.rectTransform.anchoredPosition = new Vector2(promptBack.rectTransform.anchoredPosition.x, on ? 136 : 26); Caption(null, ""); skipHint.enabled = on; if (on) { play.gameObject.SetActive(false); if (fight) fight.gameObject.SetActive(false); Prompt(null); } else { play.gameObject.SetActive(quest == null); if (fight) fight.gameObject.SetActive(quest != null); } }
         public void Caption(string who, string text) { SceneTitle(""); speaker.text = string.IsNullOrWhiteSpace(who) ? "" : who; caption.text = text; }
 
         /// <summary>Fills the screen with a colour. fade = how many seconds it takes to clear, or 0 to leave it there.</summary>

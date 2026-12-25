@@ -36,5 +36,5 @@ def forest(elf, gob, bring):
     for k in range(3): put('WarnArrow', (X(300) + .7 + k * .9, Y(480) + .06, .02), 1, 85)
     gob(F(560, 735), 165, 'BothUp', .5, 'Crown', 'Tie', size=1.7, skin='#5f8f45'); put('WarnRing', F(560, 735, .02), 2.07); put('WarnRing', F(560, 735, .02), 1.3)
     put('Arrow', F(612, 474, 1.05), 1, 72); put('Tomato', F(585, 370, .8)); put('Shake', F(440, 640), 1.3, src=food)
-    for o in [*food.values(), *(f[n] for n in ('Swirl', 'DoorGlow', 'Arrow', 'Tomato', 'Spark', 'Puff', 'Star', 'WarnRing', 'WarnLane', 'WarnArrow', 'AimRing', 'Shield', 'Fire'))]: o.hide_render = True
+    for o in [*food.values(), *(f[n] for n in ('Swirl', 'HandReach', 'HandClipboard', 'Arrow', 'Tomato', 'Spark', 'Puff', 'Star', 'WarnRing', 'WarnLane', 'WarnArrow', 'AimRing', 'Shield', 'Fire'))]: o.hide_render = True
     studio((0, -14.6, 14.6), (0, -.1, .25), RES, lens=47, samples=6, sky='#a9d6c4', ambient=.75)

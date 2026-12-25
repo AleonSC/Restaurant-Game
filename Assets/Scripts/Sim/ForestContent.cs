@@ -13,8 +13,8 @@ namespace ManagerOnDuty
     /// <summary>All the writing and tuning numbers for the forest. Safe to edit freely.</summary>
     public static class Forest
     {
-        /// <summary>The walk-in opens at the first rush of this day. 3 = Thursday.</summary>
-        public const int PortalDay = 3;
+        /// <summary>Light starts leaking out of the walk-in on this day (0 = Monday), this far through the shift (0..1).</summary>
+        public const int PortalDay = 1; public const float PortalAt = .32f;
 
         // The elf
         public const float Health = 100, Speed = 255, DrawnSpeed = .5f, GuardSpeed = .4f;
@@ -41,7 +41,7 @@ namespace ManagerOnDuty
             new FoePlan { hp = 40, speed = 150, size = .95f, gold = 4, says = new[] { "Is this the line?", "We've been waiting since the Bronze Age.", "Do you validate parking?", "I had a reservation." } },
             new FoePlan { hp = 30, speed = 120, size = .85f, gold = 5, says = new[] { "One star!", "The ambience is TREES.", "I have a blog.", "Presentation: poor." } },
             new FoePlan { hp = 95, speed = 115, size = 1.05f, gold = 9, says = new[] { "MANAGER!", "I know who OWNS this forest.", "I want your name AND your tree." } },
-            new FoePlan { hp = 1250, speed = 110, size = 1.7f, gold = 60, says = new[] { "I'm Gary. Regional Goblin.", "Let's circle back to HITTING YOU.", "This is a performance review." } },
+            new FoePlan { hp = 1120, speed = 110, size = 1.7f, gold = 60, says = new[] { "I'm Gary. Regional Goblin.", "Let's circle back to HITTING YOU.", "This is a performance review." } },
         };
 
         const FoeKind R = FoeKind.Regular, C = FoeKind.Critic, M = FoeKind.Complainer;
@@ -99,7 +99,9 @@ namespace ManagerOnDuty
         };
 
         // The way in and out
-        public const string CrewNotice = "Boss? The walk-in is glowing.", ManagerNotice = "WHO left the walk-in o\u2014", Landed = "This is not the walk-in.", Changed = "...I'm still on the clock.";
+        public const string Glow = "Something's glowing in the walk-in", Wonder = "Is the walk-in supposed to do that?", Anyone = "Is anybody else seeing this?", NotReally = "Mm-hm.";
+        public const string OpenIt = "Open it", Reveal = "That is not up to code.", Shrug = "Nobody? Okay.", GoIn = "Walk in anyway", Break = "I'm taking my ten.";
+        public const string Landed = "This is not the walk-in.", Changed = "This had better be a paid break.";
         public const string AfterNote = "You're back. Nobody has mentioned the ears.";
         public static readonly string[] Fainted = { "The goblins are already typing.", "Gary is filling in an incident report.", "Even elves get a break." };
     }

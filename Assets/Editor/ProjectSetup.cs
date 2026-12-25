@@ -27,9 +27,9 @@ namespace ManagerOnDuty.EditorTools
         [MenuItem("Manager on Duty/Clear saved progress", priority = 1)]
         static void ClearSave() => PlayerPrefs.DeleteAll();
 
-        /// <summary>For testing: the next Play starts on Thursday, from the top.</summary>
-        [MenuItem("Manager on Duty/Skip to Thursday", priority = 2)]
-        static void SkipToThursday() { PlayerPrefs.SetInt("day", Forest.PortalDay); PlayerPrefs.SetInt("forest", 0); PlayerPrefs.Save(); }
+        /// <summary>For testing: the next Play starts on the day of the surprise, from the top.</summary>
+        [MenuItem("Manager on Duty/Skip to the surprise", priority = 2)]
+        static void SkipToSurprise() { PlayerPrefs.SetInt("day", Forest.PortalDay); PlayerPrefs.SetInt("forest", 0); PlayerPrefs.Save(); }
 
         [MenuItem("Manager on Duty/Build the game", priority = 20)]
         static void Build()

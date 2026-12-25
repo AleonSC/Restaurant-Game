@@ -7,8 +7,8 @@ using UnityEngine.InputSystem;
 
 namespace ManagerOnDuty
 {
-    /// <summary>What happens when she opens the walk-in on Thursday: the glow, the scene in between, the fight, and the way home.</summary>
-    public class Adventure : MonoBehaviour
+    /// <summary>What happens when she opens the walk-in: the glow, the scenes in between, the fight, and the way home.</summary>
+    public partial class Adventure : MonoBehaviour
     {
         enum Phase { Off, Glowing, Scene, Fighting, Talking, Paused, Over }
 
@@ -28,14 +28,13 @@ namespace ManagerOnDuty
 
         // ---- getting in ----
 
-        /// <summary>The first rush of the day stops dead, because the walk-in is glowing.</summary>
+        /// <summary>Everything stops, because light is leaking out of the walk-in. She's the only one who looks up.</summary>
         public void OpenDoor(Shift shift, int week, List<string> perks)
         {
             this.shift = shift; this.week = week; this.perks = perks; phase = Phase.Glowing; Time.timeScale = 1;
             shift.frozen = true; shift.target = null; shift.manager.path.Clear(); shift.events.Clear();
-            foreach (var e in shift.crew) e.line = null; foreach (var g in shift.guests) g.line = null;
-            shift.crew.OrderBy(e => Pt.Dist(e.pos, Floor.WalkIn)).First().Say(Forest.CrewNotice, 6, true);
-            diner.Haunt(true); hud.Hush = true; hud.Marker = RestaurantView.WalkInDoor + Vector3.up * 1.25f; hud.Banner("", 0); hud.Prompt("Go and see what's wrong with the walk-in"); sfx.Play("complaint", .5f); sfx.Music("hum");
+            foreach (var e in shift.crew) { e.line = null; if (Pt.Dist(e.pos, Floor.WalkIn) < 190) e.pos = e.home; } foreach (var g in shift.guests) g.line = null;
+            diner.Haunt(true); hud.Hush = true; hud.Marker = WalkIn.Door + Vector3.up * 1.25f; hud.Banner("", 0); hud.Prompt(Forest.Glow); sfx.Play("rise", .5f); sfx.Music("hum");
             camAt = cam.transform.position; camTurn = cam.transform.rotation; camView = cam.fieldOfView;
         }
 
@@ -65,7 +64,7 @@ namespace ManagerOnDuty
         public void Stop()
         {
             StopAllCoroutines(); if (phase == Phase.Off) return;
-            phase = Phase.Off; quest = null; Time.timeScale = 1; hud.CloseCard(); hud.CloseQuest(diner.HeadOf); hud.Cinema(false); hud.Prompt(null); hud.Marker = null; hud.Hush = false;
+            phase = Phase.Off; quest = null; Time.timeScale = 1; LeaveHerHead(); hud.CloseCard(); hud.CloseQuest(diner.HeadOf); hud.Cinema(false); hud.Prompt(null); hud.Marker = null; hud.Hush = false;
             if (forest && forest.gameObject.activeSelf) { forest.gameObject.SetActive(false); cam.clearFlags = clear; cam.backgroundColor = backdrop; RenderSettings.ambientLight = ambient; if (RenderSettings.sun) RenderSettings.sun.intensity = ambientSun; }
             diner.gameObject.SetActive(true); diner.Haunt(false); diner.ManagerTaken = false; if (shift != null) shift.frozen = false; sfx.Music("music");
         }
@@ -76,23 +75,9 @@ namespace ManagerOnDuty
         IEnumerator Over(float seconds, Action<float> each) { for (float t = 0; t < seconds && !skip; t += Time.deltaTime) { each(t / seconds); yield return null; } each(1); }
         static float Ease(float t) => t * t * (3 - 2 * t);
 
-        IEnumerator FallThrough()
+        /// <summary>The other side.</summary>
+        IEnumerator Arrive()
         {
-            phase = Phase.Scene; skip = false; hud.Cinema(true); hud.Marker = null;
-            var her = diner.Manager.transform; var door = RestaurantView.WalkInDoor; var at = her.position; diner.ManagerTaken = true;
-            diner.Manager.Play("Angry"); diner.Manager.Feel(Mood.Angry); her.rotation = Quaternion.Euler(0, 20, 0);
-            Shot(new Vector3(door.x - 2.1f, 2.1f, door.z - 4.2f), new Vector3(door.x - .15f, 1, door.z - .4f), 34);
-            hud.Caption(Her, Forest.ManagerNotice); sfx.Play("complaint", .6f);
-            yield return Wait(1.7f);
-            hud.Caption(null, ""); sfx.Play("portal"); diner.Manager.Play("Cheer"); diner.Manager.Feel(Mood.Flat);
-            yield return Over(.85f, t =>
-            {
-                float k = t * t; her.position = Vector3.Lerp(at, door, k) + Vector3.up * Mathf.Sin(t * Mathf.PI) * .25f; her.rotation = Quaternion.Euler(k * 70, 20 + k * 540, 0); her.localScale = Vector3.one * Mathf.Max(.02f, 1 - k);
-                hud.Flash(new Color(.88f, .78f, 1, Mathf.Clamp01(t * 2.4f - 1.4f)), 0);
-            });
-            hud.Flash(new Color(.88f, .78f, 1, 1), 0); yield return null;
-            onLeft?.Invoke(shift); EnterForest(); Fight(0, null);
-
             // She lands...
             var spot = Models.At(quest.elf.pos); forest.Pose = "Rise"; forest.Hidden = true; forest.Before.Stand(spot, 180, true); forest.Before.Play("Topple", false, .01f, 30); forest.Before.Feel(Mood.Flat);
             Cut((spot + new Vector3(.5f, 1.5f, -4.6f), spot + new Vector3(0, .95f, 0), 32)); hud.Flash(new Color(.88f, .78f, 1, 1), .8f);
@@ -137,14 +122,16 @@ namespace ManagerOnDuty
                     if (pause) { Pause(); return; }
                     if (mouse != null && mouse.leftButton.wasPressedThisFrame && !hud.PointerOverUi)
                     {
-                        var p = Ground(mouse.position.ReadValue(), 0); var door = cam.WorldToScreenPoint(RestaurantView.WalkInDoor);
+                        var p = Ground(mouse.position.ReadValue(), 0); var door = cam.WorldToScreenPoint(WalkIn.Door);
                         shift.WalkTo(Vector2.Distance(door, mouse.position.ReadValue()) < Screen.height * .13f || p.x > 930 && p.y < 200 ? Floor.WalkIn : p);
                     }
                     var steer = Game.ReadMove(); shift.Step(dt, steer.x, -steer.y); shift.events.Clear();
-                    if (Pt.Dist(shift.manager.pos, Floor.WalkIn) < 62) { hud.Prompt(null); StartCoroutine(FallThrough()); }
+                    if (Pt.Dist(shift.manager.pos, Floor.WalkIn) < 62 || shift.manager.pos.x > 930 && shift.manager.pos.y < 300) StartCoroutine(SeeTheLight());
                     break;
                 case Phase.Scene:
-                    if (pause || k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame) || pad != null && pad.buttonSouth.wasPressedThisFrame) skip = true;
+                    if (pause) skip = true;
+                    act |= k != null && (k.eKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame) || mouse != null && mouse.leftButton.wasPressedThisFrame || pad != null && pad.buttonSouth.wasPressedThisFrame;
+                    if (inside) ReadHead(dt);
                     break;
                 case Phase.Fighting:
                     if (pause) { Pause(); return; }
@@ -260,7 +247,7 @@ namespace ManagerOnDuty
             Screens.Paused(hud, sfx.Muted, Unpause, () => { sfx.Muted = !sfx.Muted; Unpause(); Pause(); }, () => { if (before == Phase.Fighting) Again(); else { Stop(); onQuitToDay?.Invoke(); } }, () => { Stop(); onQuit?.Invoke(); },
                 before == Phase.Fighting ? "Back to it" : "Back to work", before == Phase.Fighting ? "Restart this fight" : "Restart the day");
         }
-        void Unpause() { hud.CloseCard(); Time.timeScale = 1; phase = before; clickedUi = true; if (phase == Phase.Glowing) hud.Prompt("Go and see what's wrong with the walk-in"); }
+        void Unpause() { hud.CloseCard(); Time.timeScale = 1; phase = before; clickedUi = true; if (phase == Phase.Glowing) hud.Prompt(Forest.Glow); }
         /// <summary>Restarting the day from the pause menu, before she has gone through.</summary>
         public Action onQuitToDay;
 
@@ -301,6 +288,7 @@ namespace ManagerOnDuty
         {
             if (phase == Phase.Off || phase == Phase.Glowing || phase == Phase.Paused && before == Phase.Glowing) return false;
             if (phase != Phase.Scene && quest != null) { shot = FightCamera(); shotSpeed = 3; }
+            if (inside) SeeThroughHerEyes(); if (inside || steered) { cam.transform.SetPositionAndRotation(camAt, camTurn); cam.fieldOfView = camView; return true; }
             float blend = 1 - Mathf.Exp(-shotSpeed * Time.unscaledDeltaTime);
             camAt = Vector3.Lerp(camAt, shot.from, blend); camTurn = Quaternion.Slerp(camTurn, Quaternion.LookRotation(shot.look - shot.from), blend); camView = Mathf.Lerp(camView, shot.view, blend);
             float shake = forest ? forest.Shake : 0; var jolt = shake > 0 && Time.timeScale > 0 ? UnityEngine.Random.insideUnitSphere * shake : Vector3.zero;

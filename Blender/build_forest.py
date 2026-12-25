@@ -104,7 +104,11 @@ def swirl(r, depth=0):
 def bits():
     """Everything the game moves about. Each is centred on the origin."""
     join(swirl(.98), 'Swirl')
-    join([box((1.62, .06, 1.92), (0, 0, 0), 'Magic', .02), ring(1, .05, (0, -.02, 0), 'MagicLight', rot=(90, 0, 0), scale=(.72, 1, .86), n=40)], 'DoorGlow')
+    # her hands, for the bit seen through her eyes. The palm is at the origin and the arm comes back towards the camera
+    arm = lambda s: [tube([(s * .1, -.86, -.2), (s * .05, -.46, -.09), (s * .012, -.16, -.015)], [.1, .088, .074], 'DeepTeal'), ring(.076, .012, (s * .012, -.165, -.016), 'Mustard', rot=(80, 0, 0)), ring(.08, .01, (s * .017, -.2, -.024), 'Mustard', rot=(80, 0, 0)), tube([(s * .012, -.18, -.02), (0, -.07, 0)], [.058, .054], 'Skin')]
+    join(arm(1) + [ball(.074, (0, 0, 0), 'Skin', scale=(.92, 1.05, 1)), tube([(-.045, -.01, .035), (-.075, .035, .07)], [.027, .023], 'Skin')], 'HandReach')
+    board = join([box((.34, .022, .46), (.03, .05, .1), 'Wood', .012), box((.29, .01, .37), (.03, .035, .075), 'White', .003), box((.14, .035, .05), (.03, .03, .31), 'Steel', .01)] + [box((.21 - .05 * (k % 2), .004, .012), (.02 - .02 * (k % 2), .029, .2 - k * .05), 'DarkSteel', 0) for k in range(5)], 'b'); board.data.transform(Matrix.Rotation(math.radians(-38), 4, 'X'))
+    join(arm(-1) + [ball(.074, (-.1, 0, -.05), 'Skin', scale=(.92, 1.05, 1)), tube([(-.1, -.03, -.01), (-.045, -.045, .035)], [.028, .024], 'Skin'), board], 'HandClipboard')
     join([cyl(.012, .74, (0, 0, 0), 'Wood', bevel=0, rot=(90, 0, 0), n=8), cyl(.032, .11, (0, -.41, 0), 'Steel', r2=.001, bevel=0, rot=(90, 0, 0), n=8)] + [box((.075, .17, .006), (0, .3, 0), 'Mustard', 0, rot=(0, t, 0)) for t in (0, 90)], 'Arrow')
     join([ball(.105, (0, 0, 0), 'Tomato', scale=(1, 1, .88))] + [box((.07, .022, .012), (.034 * math.cos(a), .034 * math.sin(a), .095), 'Leaf', .002, rot=(0, 0, math.degrees(a))) for a in [math.tau * k / 5 for k in range(5)]], 'Tomato')
     ball(.1, (0, 0, 0), 'Glow', n=10, name='Spark'); ball(.16, (0, 0, 0), 'White', n=12, name='Puff')

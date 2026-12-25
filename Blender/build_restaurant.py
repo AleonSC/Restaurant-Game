@@ -37,6 +37,17 @@ def shell():
 def lower(parts):       # counters sit low so faces show over them
     for o in parts: o.data.transform(Matrix.Scale(.8, 4, (0, 0, 1)))
 
+def walk_in():
+    """The fridge: a hollow cabinet, and a door that is its own object with its origin on the hinge, so the game can open it."""
+    x, y, w, d = R(960, 104, 136, 40); face = y - d / 2
+    shell, hole = box((w, d, 2.2), (x, y, 1.1), 'Steel', .03), box((w - .36, d, 1.89), (x, y - .08, 1.05), 'DarkSteel', 0)
+    m = shell.modifiers.new('Hollow', 'BOOLEAN'); m.object = hole; m.operation = 'DIFFERENCE'; bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(shell.evaluated_get(bpy.context.evaluated_depsgraph_get())); shell.modifiers.clear(); shell.data = me; bpy.data.objects.remove(hole)
+    inside = box((w - .37, .01, 1.88), (x, y + d / 2 - .1, 1.05), 'Void', 0)
+    door = join([box((w - .3, .06, 1.95), (x, face - .01, 1.05), 'Tile', .03), box((.06, .1, .5), (x - .62, face - .07, 1.1), 'DarkSteel', .02), box((.5, .03, .34), (x + .1, face - .045, 1.6), 'Glass', .02), text('WALK-IN', .19, (x, face - .045, 1.25), 'Red', font='Shrikhand.ttf')], 'WalkInDoor')
+    hinge = Vector((x + (w - .3) / 2, face, 0)); door.data.transform(Matrix.Translation(-hinge)); door.location = hinge
+    return [shell, inside]
+
 def kitchen():
     p = []; cx, cy, w, d = R(210, 205, 690, 65); front = cy - d / 2
     p += [box((w, d - .1, .76), (cx, cy + .02, .46), 'Steel', .02), box((w - .1, d - .2, .1), (cx, cy + .02, .05), 'Black', 0), box((w + .08, d + .04, .06), (cx, cy, .86), 'Steel', .02)]
@@ -66,8 +77,7 @@ def kitchen():
     cx2, cy2, w2, d2 = R(24, 104, 160, 48)
     p += [box((w2, d2, .78), (cx2, cy2, .42), 'Steel', .025), box((w2 - .9, d2 - .2, .02), (cx2 - .3, cy2, .82), 'DarkSteel', .006), tube([(cx2 - .3, NORTH - .06, .85), (cx2 - .3, NORTH - .08, 1.25), (cx2 - .3, NORTH - .3, 1.25), (cx2 - .3, NORTH - .32, 1.12)], .025, 'DarkSteel', n=10)]
     p += [cyl(.14, .018, (cx2 + .75, cy2, .84 + k * .022), 'White' if k % 3 else 'Aqua', bevel=.005, rot=(rnd.uniform(-2, 2), 0, 0)) for k in range(13)] + [ball(.07, (cx2 - .5 + rnd.uniform(-.25, .4), cy2 + rnd.uniform(-.15, .1), .85), 'White', n=10) for _ in range(10)]
-    fx, fy, fw, fd = R(960, 104, 136, 40); p += [box((fw, fd, 2.2), (fx, fy, 1.1), 'Steel', .03), box((fw - .3, .06, 1.95), (fx, fy - fd / 2 - .01, 1.05), 'Tile', .03), box((.06, .1, .5), (fx - .62, fy - fd / 2 - .07, 1.1), 'DarkSteel', .02), box((.5, .03, .34), (fx + .1, fy - fd / 2 - .045, 1.6), 'Glass', .02)]
-    p.append(text('WALK-IN', .19, (fx, fy - fd / 2 - .045, 1.25), 'Red', font='Shrikhand.ttf'))
+    p += walk_in()
     p += [box((2.05, .04, .62), (X(104), NORTH - .03, 2.1), 'Mustard', .02), text('IF YOU CAN LEAN', .17, (X(104), NORTH - .055, 2.22), 'Ink', font='Shrikhand.ttf'), text('YOU CAN CLEAN', .17, (X(104), NORTH - .055, 1.99), 'Ink', font='Shrikhand.ttf')]
     p += [box((1.1, .04, .8), (X(905), NORTH - .03, 2.05), 'White', .02), text('DAYS WITHOUT', .105, (X(905), NORTH - .055, 2.33), 'Ink', font='Shrikhand.ttf'), text('INCIDENT', .105, (X(905), NORTH - .055, 2.2), 'Ink', font='Shrikhand.ttf'), text('0', .4, (X(905), NORTH - .06, 1.89), 'Red', font='Shrikhand.ttf')]
     p += [box((w - .4, .75, .02), (cx, Y(172), .012), 'Black', .006), box((w - .6, .6, .02), (cx, Y(305), .012), 'Black', .006)]

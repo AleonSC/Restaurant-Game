@@ -69,6 +69,8 @@ namespace ManagerOnDuty
                 case "slam": return Tune(.7f, b => { Note(b, 0, 36, .55f, .55f, 2, -8); Hiss(b, 0, .35f, .2f, new Random(8)); });
                 case "bonk": return Tune(.45f, b => { Note(b, 0, 55, .14f, .3f, 2, -5); Note(b, .1f, 86, .3f, .1f, 0); Note(b, .16f, 82, .28f, .09f, 0); });
                 case "horn": return Tune(1.2f, b => { foreach (int m in new[] { 43, 50, 55 }) { Note(b, 0, m, .34f, .13f, 3); Note(b, .36f, m + 5, .8f, .13f, 3); } });
+                case "creak": return Tune(1.5f, b => { for (int i = 0; i < 26; i++) Note(b, i * .045f, 50 + i * .5f + (i % 3) * 2, .06f, .1f, 2); Hiss(b, .15f, 1.3f, .09f, new Random(12)); foreach (int m in new[] { 64, 71, 76 }) Note(b, .5f, m, .95f, .06f, 0, 5); });
+                case "step": return Tune(.16f, b => { Note(b, 0, 38, .1f, .3f, 2, -6); Hiss(b, 0, .05f, .06f, new Random(13)); });
                 case "portal": return Tune(1.8f, b => { Hiss(b, 0, 1.6f, .1f, new Random(9)); for (int i = 0; i < 14; i++) Note(b, i * .08f, 90 - i * 3, .4f, .09f, 0); Note(b, 0, 52, 1.5f, .3f, 2, -18); });
                 case "rise": return Tune(3.4f, b => { int[] m = { 57, 60, 64, 69, 72, 76, 81, 84, 88, 93, 96, 100 }; for (int i = 0; i < m.Length; i++) { Note(b, i * .16f, m[i], 1.1f, .08f + i * .006f, 0); Note(b, i * .16f, m[i] - 12, .7f, .05f, 1); } foreach (int c in new[] { 57, 64, 69, 73, 76 }) Note(b, 2f, c, 1.35f, .1f, 1); });
                 case "hum": return Hum();
